@@ -1,0 +1,74 @@
+[
+  {
+    "name": "teacher20",
+    "median_s": 0.5042712688446045
+  },
+  {
+    "name": "teacher14",
+    "median_s": 0.36531662940979004
+  },
+  {
+    "name": "teacher10",
+    "median_s": 0.284151554107666
+  },
+  {
+    "name": "teacher7",
+    "median_s": 0.2138988971710205
+  },
+  {
+    "name": "teacher5",
+    "median_s": 0.16338324546813965
+  },
+  {
+    "name": "fine_token",
+    "median_s": 0.7417144775390625
+  },
+  {
+    "name": "teacher20_b8",
+    "median_s": 0.5024194717407227
+  },
+  {
+    "name": "uniform4",
+    "median_s": 0.46509552001953125
+  },
+  {
+    "name": "uniform8",
+    "median_s": 0.4505336284637451
+  },
+  {
+    "name": "temporal_T3200",
+    "median_s": 0.5057783126831055
+  },
+  {
+    "name": "joint_T3200",
+    "median_s": 0.61647629737854
+  },
+  {
+    "name": "spatial_T3200",
+    "median_s": 0.5828306674957275
+  },
+  {
+    "name": "temporal_T2400",
+    "median_s": 0.4707472324371338
+  },
+  {
+    "name": "joint_T2400",
+    "median_s": 0.5139899253845215
+  },
+  {
+    "name": "spatial_T2400",
+    "median_s": 0.46905016899108887
+  },
+  {
+    "name": "temporal_T1600",
+    "median_s": 0.4778780937194824
+  },
+  {
+    "name": "joint_T1600",
+    "median_s": 0.4803144931793213
+  },
+  {
+    "name": "spatial_T1600",
+    "median_s": 0.4657599925994873
+  }
+]

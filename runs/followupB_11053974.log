@@ -1,0 +1,56 @@
++ ROOT=
++ '[' -z '' ']'
++++ dirname /cm/local/apps/slurm/var/spool/job11053974/slurm_script
+++ cd /cm/local/apps/slurm/var/spool/job11053974/..
+++ pwd
++ ROOT=/cm/local/apps/slurm/var/spool
++ '[' -d /cm/local/apps/slurm/var/spool/src/apt_dit ']'
++ ROOT=/vast/home/m/maxmerc/apt_dit
++ cd /vast/home/m/maxmerc/apt_dit
++ source scripts/env.sh
+++++ dirname scripts/env.sh
++++ cd scripts/..
++++ pwd
+++ PROJECT_ROOT=/vast/home/m/maxmerc/apt_dit
+++ export PROJECT_ROOT
+++ export TMPDIR=/vast/home/m/maxmerc/apt_dit/.cache/tmp
+++ TMPDIR=/vast/home/m/maxmerc/apt_dit/.cache/tmp
+++ export PIP_CACHE_DIR=/vast/home/m/maxmerc/apt_dit/.cache/pip
+++ PIP_CACHE_DIR=/vast/home/m/maxmerc/apt_dit/.cache/pip
+++ export HF_HOME=/vast/home/m/maxmerc/apt_dit/.cache/huggingface
+++ HF_HOME=/vast/home/m/maxmerc/apt_dit/.cache/huggingface
+++ export TORCH_HOME=/vast/home/m/maxmerc/apt_dit/.cache/torch
+++ TORCH_HOME=/vast/home/m/maxmerc/apt_dit/.cache/torch
+++ export XDG_CACHE_HOME=/vast/home/m/maxmerc/apt_dit/.cache
+++ XDG_CACHE_HOME=/vast/home/m/maxmerc/apt_dit/.cache
+++ export TORCHINDUCTOR_CACHE_DIR=/vast/home/m/maxmerc/apt_dit/.cache/inductor
+++ TORCHINDUCTOR_CACHE_DIR=/vast/home/m/maxmerc/apt_dit/.cache/inductor
+++ export TRITON_CACHE_DIR=/vast/home/m/maxmerc/apt_dit/.cache/triton
+++ TRITON_CACHE_DIR=/vast/home/m/maxmerc/apt_dit/.cache/triton
+++ export CUDA_CACHE_PATH=/vast/home/m/maxmerc/apt_dit/.cache/cuda
+++ CUDA_CACHE_PATH=/vast/home/m/maxmerc/apt_dit/.cache/cuda
+++ export PYTHONPYCACHEPREFIX=/vast/home/m/maxmerc/apt_dit/.cache/pycache
+++ PYTHONPYCACHEPREFIX=/vast/home/m/maxmerc/apt_dit/.cache/pycache
+++ export PYTHONPATH=/vast/home/m/maxmerc/apt_dit/src
+++ PYTHONPATH=/vast/home/m/maxmerc/apt_dit/src
+++ export OMP_NUM_THREADS=4
+++ OMP_NUM_THREADS=4
+++ export MKL_NUM_THREADS=4
+++ MKL_NUM_THREADS=4
+++ export HF_HUB_DISABLE_TELEMETRY=1
+++ HF_HUB_DISABLE_TELEMETRY=1
+++ mkdir -p /vast/home/m/maxmerc/apt_dit/.cache/tmp /vast/home/m/maxmerc/apt_dit/.cache/pip /vast/home/m/maxmerc/apt_dit/.cache/huggingface /vast/home/m/maxmerc/apt_dit/.cache/torch
++ nvidia-smi --query-gpu=name,memory.total --format=csv
+name, memory.total [MiB]
+NVIDIA B200, 183359 MiB
++ P='.venv/bin/python -m'
++ mkdir -p runs/fuB_failed
++ mv runs/fu_damage.log runs/fu_oracle.log runs/fuB_failed/
++ .venv/bin/python -m apt_dit.mixed_followup damage --batch 250
++ .venv/bin/python -m apt_dit.mixed_followup oracle --batch 250
++ '[' '!' -f artifacts/mixed_eval/followup/oracle.json ']'
++ grep -q '"go": true' artifacts/mixed_eval/followup/oracle.json
++ echo 'B1 no-go (pre-registered stop rule): learned selector not run'
+B1 no-go (pre-registered stop rule): learned selector not run
++ echo FOLLOWUP_B_DONE
+FOLLOWUP_B_DONE

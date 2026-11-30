@@ -1,0 +1,72 @@
+
+--------------------------------------------------------------------------
+The SLURM CLI FILTER is now enforcing resource constraints as of:
+August 3, 2026.
+
+| PARTITION       | CPUS/GPU | CPU MEMORY / CPU (or GPU )   | GPU MEMORY |
+|-----------------|----------|------------------------------|------------|
+| dgx-b200        |       28 |  8    GB / CPU, (224 GB/GPU) |     180 GB |
+| b200-mig90      |       14 |  8    GB / CPU, (112 GB/GPU) |      90 GB |
+| b200-mig45      |        6 |  8    GB / CPU, ( 56 GB/GPU) |      45 GB |
+| genoa-std-mem   |        - | 5632  MB / CPU               |          - |
+| genoa-lrg-mem   |        - | 15872 MB / CPU               |          - |
+
+For further details, please review our guide (on campus or VPN):
+https://docs.parcc.upenn.edu/docs/notes/filter.html
+--------------------------------------------------------------------------
+
+# [96mSTATUS[0m                      : SLURM CLI FILTER
+#SBATCH -p genoa-std-mem      [90m# partition[0m
+#SBATCH -c 8                  [90m# CPUs / task[0m
+# [96mSTATUS[0m                      : interpolated
+#SBATCH -p genoa-std-mem      [90m# partition[0m
+#SBATCH -n 1                  [90m# tasks, MPI ranks[0m
+#SBATCH -c 8                  [90m# CPUs / task[0m
+[90m#SBATCH -N 1                  #   implicit nodes[0m
+[90m#SBATCH --ntasks-per-node=1   #   implicit tasks / node[0m
+[90m#SBATCH --memory=44G          #   implicit memory / node[0m
+[90m#SBATCH --mem-per-cpu=5632M   #   implicit memory / CPU[0m
+
+/vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/huggingface_hub/utils/_validators.py:205: UserWarning: The `local_dir_use_symlinks` argument is deprecated and ignored in `hf_hub_download`. Downloading to a local directory does not use symlinks anymore.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Some weights of the model checkpoint at PixArt-alpha/PixArt-XL-2-1024-MS were not used when initializing PixArtTransformer2DModel: 
+ ['caption_projection.y_embedding']
+{"name": "pixart_lora32", "minutes": 360.0, "batch": 16, "lr": 0.0002, "rank": 32, "trainable_parameters": 25302944, "tau_range": [0.02912032976746559, 0.10667876154184341], "val_prompts": 32, "objective": "MSE(eps) + 0.1 MSE(var) vs frozen teacher, bf16 autocast"}
+val step=0: {'uniform4': 0.200160700827837, 'uniform8': 0.20047328993678093, 'mixed': 0.14909025840461254}
+step=50 loss=0.15999 lr=5.00e-05 elapsed=158s shards=4
+step=100 loss=0.13312 lr=9.99e-05 elapsed=338s shards=4
+step=150 loss=0.11938 lr=1.50e-04 elapsed=546s shards=4
+step=200 loss=0.06916 lr=2.00e-04 elapsed=702s shards=4
+step=250 loss=0.06707 lr=1.99e-04 elapsed=864s shards=4
+step=300 loss=0.07692 lr=1.99e-04 elapsed=1013s shards=4
+step=350 loss=0.10852 lr=1.99e-04 elapsed=1165s shards=4
+step=400 loss=0.07866 lr=1.98e-04 elapsed=1313s shards=4
+step=450 loss=0.14371 lr=1.98e-04 elapsed=1461s shards=4
+step=500 loss=0.06566 lr=1.97e-04 elapsed=1613s shards=4
+val step=500: {'uniform4': 0.0820560622960329, 'uniform8': 0.09710832871496677, 'mixed': 0.0666832635179162} (+4 shards)
+step=550 loss=0.16103 lr=1.97e-04 elapsed=1765s shards=8
+step=600 loss=0.08331 lr=1.96e-04 elapsed=1915s shards=8
+step=650 loss=0.03219 lr=1.96e-04 elapsed=2058s shards=8
+step=700 loss=0.12072 lr=1.95e-04 elapsed=2205s shards=8
+step=750 loss=0.02798 lr=1.95e-04 elapsed=2353s shards=8
+step=800 loss=0.01522 lr=1.94e-04 elapsed=2503s shards=8
+step=850 loss=0.05147 lr=1.93e-04 elapsed=2652s shards=8
+step=900 loss=0.07419 lr=1.92e-04 elapsed=2802s shards=8
+step=950 loss=0.04454 lr=1.91e-04 elapsed=2952s shards=8
+step=1000 loss=0.02008 lr=1.91e-04 elapsed=3101s shards=8
+val step=1000: {'uniform4': 0.05518458038568497, 'uniform8': 0.07131156697869301, 'mixed': 0.04785378370434046} (+3 shards)
+step=1050 loss=0.08465 lr=1.90e-04 elapsed=3259s shards=11
+step=1100 loss=0.04584 lr=1.89e-04 elapsed=3404s shards=11
+step=1150 loss=0.05945 lr=1.88e-04 elapsed=3553s shards=11
+step=1200 loss=0.03358 lr=1.87e-04 elapsed=3699s shards=11
+step=1250 loss=0.06318 lr=1.86e-04 elapsed=3846s shards=11
+step=1300 loss=0.00912 lr=1.84e-04 elapsed=3994s shards=11
+step=1350 loss=0.07240 lr=1.83e-04 elapsed=4142s shards=11
+step=1400 loss=0.08859 lr=1.82e-04 elapsed=4287s shards=11
+step=1450 loss=0.01851 lr=1.81e-04 elapsed=4436s shards=11
+step=1500 loss=0.04576 lr=1.80e-04 elapsed=4581s shards=11
+val step=1500: {'uniform4': 0.0505118309520185, 'uniform8': 0.06611493416130543, 'mixed': 0.04421102860942483} (+3 shards)
+step=1550 loss=0.02497 lr=1.78e-04 elapsed=4733s shards=14
+step=1600 loss=0.05354 lr=1.77e-04 elapsed=4880s shards=14
+step=1650 loss=0.08652 lr=1.76e-04 elapsed=5028s shards=14

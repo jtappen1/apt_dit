@@ -5,31 +5,76 @@ Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF
   warnings.warn(
 /vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/torchvision/models/_utils.py:222: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
   warnings.warn(msg)
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/vast/home/m/maxmerc/apt_dit/src/apt_dit/mixed_followup.py", line 282, in <module>
-    main()
-  File "/vast/home/m/maxmerc/apt_dit/src/apt_dit/mixed_followup.py", line 278, in main
-    dict(damage=damage, oracle=oracle, train=train, learned=learned)[args.cmd](args)
-  File "/vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 158, in no_grad
-    return func(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^
-  File "/vast/home/m/maxmerc/apt_dit/src/apt_dit/mixed_followup.py", line 163, in oracle
-    model, vae, lp, cal, data = common(args)
-                                ^^^^^^^^^^^^
-  File "/vast/home/m/maxmerc/apt_dit/src/apt_dit/mixed_followup.py", line 157, in common
-    data = torch.load(FOLD / "damage_eval.pt", map_location="cpu", weights_only=False)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/torch/serialization.py", line 1566, in load
-    with _open_file_like(f, "rb") as opened_file:
-         ^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/torch/serialization.py", line 796, in _open_file_like
-    return _open_file(name_or_buffer, mode)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/torch/serialization.py", line 777, in __init__
-    super().__init__(open(name, mode))  # noqa: SIM115
-                     ^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: '/vast/home/m/maxmerc/apt_dit/artifacts/mixed_eval/followup/damage_eval.pt'
 Setting up [LPIPS] perceptual loss: trunk [alex], v[0.1], spatial [off]
 Loading model from: /vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/lpips/weights/v0.1/alex.pth
+joint_T100: LPIPS=0.4280 tokens=101.1
+joint_random_T100: LPIPS=0.4290 tokens=101.4
+joint_oracle_T100: LPIPS=0.4249 tokens=101.2
+spatial_random_T100: LPIPS=0.4263 tokens=98.1
+spatial_oracle_T100: LPIPS=0.4154 tokens=98.1
+joint_T70: LPIPS=0.4877 tokens=71.4
+joint_random_T70: LPIPS=0.4866 tokens=72.0
+joint_oracle_T70: LPIPS=0.4856 tokens=71.5
+spatial_random_T70: LPIPS=0.4621 tokens=69.9
+spatial_oracle_T70: LPIPS=0.4523 tokens=69.9
+{
+  "contrasts": {
+    "joint_oracle-joint_random_T100": {
+      "mean": -0.0041321804821491245,
+      "ci": [
+        -0.004689124693721533,
+        -0.003598873838223517
+      ]
+    },
+    "spatial_oracle-spatial_random_T100": {
+      "mean": -0.010811303000897169,
+      "ci": [
+        -0.012907548014633358,
+        -0.008765266705490648
+      ]
+    },
+    "joint_oracle-joint_T100": {
+      "mean": -0.003090411901473999,
+      "ci": [
+        -0.003648656584508717,
+        -0.0025611557513475413
+      ]
+    },
+    "joint-joint_random_T100": {
+      "mean": -0.0010417685806751252,
+      "ci": [
+        -0.001582446626573801,
+        -0.0005108797088265418
+      ]
+    },
+    "joint_oracle-joint_random_T70": {
+      "mean": -0.0009452870078384876,
+      "ci": [
+        -0.0013086974616162478,
+        -0.0005894787332974375
+      ]
+    },
+    "spatial_oracle-spatial_random_T70": {
+      "mean": -0.009855414487421513,
+      "ci": [
+        -0.01176929286159575,
+        -0.008041244179196655
+      ]
+    },
+    "joint_oracle-joint_T70": {
+      "mean": -0.0020510989017784595,
+      "ci": [
+        -0.002411957420222461,
+        -0.0016911150109022856
+      ]
+    },
+    "joint-joint_random_T70": {
+      "mean": 0.001105811893939972,
+      "ci": [
+        0.0007960663739591837,
+        0.001429679751582444
+      ]
+    }
+  },
+  "go": false
+}

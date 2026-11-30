@@ -1,0 +1,221 @@
+
+--------------------------------------------------------------------------
+The SLURM CLI FILTER is now enforcing resource constraints as of:
+August 3, 2026.
+
+| PARTITION       | CPUS/GPU | CPU MEMORY / CPU (or GPU )   | GPU MEMORY |
+|-----------------|----------|------------------------------|------------|
+| dgx-b200        |       28 |  8    GB / CPU, (224 GB/GPU) |     180 GB |
+| b200-mig90      |       14 |  8    GB / CPU, (112 GB/GPU) |      90 GB |
+| b200-mig45      |        6 |  8    GB / CPU, ( 56 GB/GPU) |      45 GB |
+| genoa-std-mem   |        - | 5632  MB / CPU               |          - |
+| genoa-lrg-mem   |        - | 15872 MB / CPU               |          - |
+
+For further details, please review our guide (on campus or VPN):
+https://docs.parcc.upenn.edu/docs/notes/filter.html
+--------------------------------------------------------------------------
+
+# [96mSTATUS[0m                      : SLURM CLI FILTER
+#SBATCH -p genoa-std-mem      [90m# partition[0m
+#SBATCH -c 8                  [90m# CPUs / task[0m
+# [96mSTATUS[0m                      : interpolated
+#SBATCH -p genoa-std-mem      [90m# partition[0m
+#SBATCH -n 1                  [90m# tasks, MPI ranks[0m
+#SBATCH -c 8                  [90m# CPUs / task[0m
+[90m#SBATCH -N 1                  #   implicit nodes[0m
+[90m#SBATCH --ntasks-per-node=1   #   implicit tasks / node[0m
+[90m#SBATCH --memory=44G          #   implicit memory / node[0m
+[90m#SBATCH --mem-per-cpu=5632M   #   implicit memory / CPU[0m
+
+/vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/huggingface_hub/utils/_validators.py:205: UserWarning: The `local_dir_use_symlinks` argument is deprecated and ignored in `hf_hub_download`. Downloading to a local directory does not use symlinks anymore.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Some weights of the model checkpoint at PixArt-alpha/PixArt-XL-2-1024-MS were not used when initializing PixArtTransformer2DModel: 
+ ['caption_projection.y_embedding']
+{"name": "pixart_lora32", "minutes": 270.0, "batch": 16, "lr": 0.0002, "rank": 32, "init": "artifacts/training/pixart_lora32/step1500_preinterrupt.pt", "trainable_parameters": 25302944, "tau_range": [0.02912032976746559, 0.10667876154184341], "val_prompts": 32, "objective": "MSE(eps) + 0.1 MSE(var) vs frozen teacher, bf16 autocast"}
+val step=0: {'uniform4': 0.0505118309520185, 'uniform8': 0.06611493416130543, 'mixed': 0.04420873010531068}
+step=1550 loss=0.04434 lr=5.00e-05 elapsed=160s shards=16
+step=1600 loss=0.04596 lr=9.99e-05 elapsed=313s shards=16
+step=1650 loss=0.05200 lr=1.50e-04 elapsed=462s shards=16
+step=1700 loss=0.02348 lr=1.99e-04 elapsed=614s shards=16
+step=1750 loss=0.02968 lr=1.99e-04 elapsed=768s shards=16
+step=1800 loss=0.02783 lr=1.99e-04 elapsed=920s shards=16
+step=1850 loss=0.04307 lr=1.98e-04 elapsed=1072s shards=16
+step=1900 loss=0.04207 lr=1.97e-04 elapsed=1221s shards=16
+step=1950 loss=0.06523 lr=1.97e-04 elapsed=1371s shards=16
+step=2000 loss=0.03439 lr=1.96e-04 elapsed=1524s shards=16
+val step=2000: {'uniform4': 0.046683992724865675, 'uniform8': 0.06221843045204878, 'mixed': 0.041715087834745646} (+3 shards)
+step=2050 loss=0.11575 lr=1.95e-04 elapsed=1622s shards=19
+step=2100 loss=0.05364 lr=1.94e-04 elapsed=1771s shards=19
+step=2150 loss=0.02002 lr=1.94e-04 elapsed=1916s shards=19
+step=2200 loss=0.08928 lr=1.93e-04 elapsed=2063s shards=19
+step=2250 loss=0.02690 lr=1.91e-04 elapsed=2211s shards=19
+step=2300 loss=0.01128 lr=1.90e-04 elapsed=2362s shards=19
+step=2350 loss=0.04072 lr=1.89e-04 elapsed=2512s shards=19
+step=2400 loss=0.06127 lr=1.88e-04 elapsed=2661s shards=19
+step=2450 loss=0.03586 lr=1.86e-04 elapsed=2812s shards=19
+step=2500 loss=0.01396 lr=1.85e-04 elapsed=2961s shards=19
+val step=2500: {'uniform4': 0.04292307374998927, 'uniform8': 0.0571944797411561, 'mixed': 0.03839215380139649} (+1 shards)
+step=2550 loss=0.05957 lr=1.83e-04 elapsed=3118s shards=20
+step=2600 loss=0.03354 lr=1.82e-04 elapsed=3264s shards=20
+step=2650 loss=0.04662 lr=1.80e-04 elapsed=3413s shards=20
+step=2700 loss=0.02716 lr=1.78e-04 elapsed=3558s shards=20
+step=2750 loss=0.06259 lr=1.77e-04 elapsed=3706s shards=20
+step=2800 loss=0.00686 lr=1.75e-04 elapsed=3855s shards=20
+step=2850 loss=0.06162 lr=1.73e-04 elapsed=4003s shards=20
+step=2900 loss=0.06288 lr=1.71e-04 elapsed=4149s shards=20
+step=2950 loss=0.01586 lr=1.69e-04 elapsed=4298s shards=20
+step=3000 loss=0.04505 lr=1.67e-04 elapsed=4442s shards=20
+val step=3000: {'uniform4': 0.04001687839627266, 'uniform8': 0.05310414941050112, 'mixed': 0.03577806823886931} (+0 shards)
+step=3050 loss=0.02302 lr=1.65e-04 elapsed=4592s shards=20
+step=3100 loss=0.04378 lr=1.63e-04 elapsed=4740s shards=20
+step=3150 loss=0.06926 lr=1.60e-04 elapsed=4887s shards=20
+step=3200 loss=0.04270 lr=1.58e-04 elapsed=5034s shards=20
+step=3250 loss=0.03725 lr=1.56e-04 elapsed=5175s shards=20
+step=3300 loss=0.02512 lr=1.54e-04 elapsed=5322s shards=20
+step=3350 loss=0.04170 lr=1.51e-04 elapsed=5465s shards=20
+step=3400 loss=0.03239 lr=1.49e-04 elapsed=5609s shards=20
+step=3450 loss=0.01184 lr=1.47e-04 elapsed=5756s shards=20
+step=3500 loss=0.04417 lr=1.44e-04 elapsed=5903s shards=20
+val step=3500: {'uniform4': 0.03729840158484876, 'uniform8': 0.04974060342647135, 'mixed': 0.033689782954752445} (+0 shards)
+step=3550 loss=0.01631 lr=1.42e-04 elapsed=6056s shards=20
+step=3600 loss=0.01709 lr=1.40e-04 elapsed=6146s shards=20
+step=3650 loss=0.03056 lr=1.38e-04 elapsed=6249s shards=20
+step=3700 loss=0.03027 lr=1.36e-04 elapsed=6392s shards=20
+step=3750 loss=0.05459 lr=1.33e-04 elapsed=6538s shards=20
+step=3800 loss=0.03358 lr=1.31e-04 elapsed=6684s shards=20
+step=3850 loss=0.05357 lr=1.28e-04 elapsed=6830s shards=20
+step=3900 loss=0.05950 lr=1.26e-04 elapsed=6975s shards=20
+step=3950 loss=0.02896 lr=1.23e-04 elapsed=7117s shards=20
+step=4000 loss=0.01568 lr=1.21e-04 elapsed=7257s shards=20
+val step=4000: {'uniform4': 0.03642233880236745, 'uniform8': 0.04854772496037185, 'mixed': 0.03283585677854717} (+0 shards)
+step=4050 loss=0.03051 lr=1.18e-04 elapsed=7407s shards=20
+step=4100 loss=0.03973 lr=1.15e-04 elapsed=7553s shards=20
+step=4150 loss=0.04778 lr=1.12e-04 elapsed=7698s shards=20
+step=4200 loss=0.03578 lr=1.10e-04 elapsed=7845s shards=20
+step=4250 loss=0.02685 lr=1.07e-04 elapsed=7988s shards=20
+step=4300 loss=0.02871 lr=1.05e-04 elapsed=8130s shards=20
+step=4350 loss=0.00657 lr=1.02e-04 elapsed=8275s shards=20
+step=4400 loss=0.01925 lr=9.91e-05 elapsed=8421s shards=20
+step=4450 loss=0.03618 lr=9.65e-05 elapsed=8566s shards=20
+step=4500 loss=0.01613 lr=9.39e-05 elapsed=8708s shards=20
+val step=4500: {'uniform4': 0.03505709767341614, 'uniform8': 0.04714216408319771, 'mixed': 0.03185405838303268} (+0 shards)
+step=4550 loss=0.03007 lr=9.11e-05 elapsed=8857s shards=20
+step=4600 loss=0.03131 lr=8.85e-05 elapsed=9002s shards=20
+step=4650 loss=0.00850 lr=8.59e-05 elapsed=9147s shards=20
+step=4700 loss=0.01551 lr=8.34e-05 elapsed=9285s shards=20
+step=4750 loss=0.02200 lr=8.09e-05 elapsed=9427s shards=20
+step=4800 loss=0.03381 lr=7.84e-05 elapsed=9566s shards=20
+step=4850 loss=0.04721 lr=7.59e-05 elapsed=9706s shards=20
+step=4900 loss=0.05090 lr=7.35e-05 elapsed=9846s shards=20
+step=4950 loss=0.02313 lr=7.11e-05 elapsed=9987s shards=20
+step=5000 loss=0.05225 lr=6.88e-05 elapsed=10120s shards=20
+val step=5000: {'uniform4': 0.03379518794827163, 'uniform8': 0.04559271293692291, 'mixed': 0.030857481295242906} (+0 shards)
+step=5050 loss=0.01990 lr=6.76e-05 elapsed=10185s shards=20
+step=5100 loss=0.03634 lr=6.66e-05 elapsed=10247s shards=20
+step=5150 loss=0.03187 lr=6.55e-05 elapsed=10310s shards=20
+step=5200 loss=0.03458 lr=6.45e-05 elapsed=10371s shards=20
+step=5250 loss=0.03439 lr=6.35e-05 elapsed=10432s shards=20
+step=5300 loss=0.05033 lr=6.25e-05 elapsed=10496s shards=20
+step=5350 loss=0.05186 lr=6.14e-05 elapsed=10559s shards=20
+step=5400 loss=0.03877 lr=6.04e-05 elapsed=10621s shards=20
+step=5450 loss=0.04815 lr=5.94e-05 elapsed=10684s shards=20
+step=5500 loss=0.04804 lr=5.84e-05 elapsed=10745s shards=20
+val step=5500: {'uniform4': 0.03307735617272556, 'uniform8': 0.04489511530846357, 'mixed': 0.030351792578585446} (+0 shards)
+step=5550 loss=0.01719 lr=5.73e-05 elapsed=10811s shards=20
+step=5600 loss=0.00970 lr=5.64e-05 elapsed=10873s shards=20
+step=5650 loss=0.02187 lr=5.54e-05 elapsed=10934s shards=20
+step=5700 loss=0.04098 lr=5.44e-05 elapsed=10998s shards=20
+step=5750 loss=0.02068 lr=5.34e-05 elapsed=11060s shards=20
+step=5800 loss=0.05064 lr=5.25e-05 elapsed=11121s shards=20
+step=5850 loss=0.02163 lr=5.15e-05 elapsed=11183s shards=20
+step=5900 loss=0.01719 lr=5.06e-05 elapsed=11245s shards=20
+step=5950 loss=0.01864 lr=4.97e-05 elapsed=11306s shards=20
+step=6000 loss=0.02483 lr=4.88e-05 elapsed=11368s shards=20
+val step=6000: {'uniform4': 0.03278277884237468, 'uniform8': 0.044503928162157536, 'mixed': 0.030010242946445942} (+0 shards)
+step=6050 loss=0.03079 lr=4.78e-05 elapsed=11431s shards=20
+step=6100 loss=0.04490 lr=4.69e-05 elapsed=11492s shards=20
+step=6150 loss=0.04517 lr=4.60e-05 elapsed=11555s shards=20
+step=6200 loss=0.02895 lr=4.51e-05 elapsed=11617s shards=20
+step=6250 loss=0.00899 lr=4.43e-05 elapsed=11678s shards=20
+step=6300 loss=0.06064 lr=4.34e-05 elapsed=11739s shards=20
+step=6350 loss=0.03064 lr=4.25e-05 elapsed=11801s shards=20
+step=6400 loss=0.00808 lr=4.17e-05 elapsed=11863s shards=20
+step=6450 loss=0.01897 lr=4.08e-05 elapsed=11926s shards=20
+step=6500 loss=0.03618 lr=4.00e-05 elapsed=11987s shards=20
+val step=6500: {'uniform4': 0.03219096641987562, 'uniform8': 0.043906962499022484, 'mixed': 0.0296454809140414} (+0 shards)
+step=6550 loss=0.03315 lr=3.92e-05 elapsed=12050s shards=20
+step=6600 loss=0.02755 lr=3.83e-05 elapsed=12112s shards=20
+step=6650 loss=0.02959 lr=3.75e-05 elapsed=12174s shards=20
+step=6700 loss=0.01854 lr=3.67e-05 elapsed=12234s shards=20
+step=6750 loss=0.05323 lr=3.60e-05 elapsed=12295s shards=20
+step=6800 loss=0.02190 lr=3.52e-05 elapsed=12356s shards=20
+step=6850 loss=0.03859 lr=3.44e-05 elapsed=12418s shards=20
+step=6900 loss=0.02488 lr=3.37e-05 elapsed=12478s shards=20
+step=6950 loss=0.04391 lr=3.30e-05 elapsed=12540s shards=20
+step=7000 loss=0.02910 lr=3.22e-05 elapsed=12600s shards=20
+val step=7000: {'uniform4': 0.03179730742704123, 'uniform8': 0.04355117049999535, 'mixed': 0.029364128364250064} (+0 shards)
+step=7050 loss=0.00344 lr=3.15e-05 elapsed=12664s shards=20
+step=7100 loss=0.02778 lr=3.08e-05 elapsed=12724s shards=20
+step=7150 loss=0.01949 lr=3.01e-05 elapsed=12787s shards=20
+step=7200 loss=0.02014 lr=2.94e-05 elapsed=12849s shards=20
+step=7250 loss=0.03511 lr=2.87e-05 elapsed=12911s shards=20
+step=7300 loss=0.02670 lr=2.80e-05 elapsed=12974s shards=20
+step=7350 loss=0.05208 lr=2.73e-05 elapsed=13036s shards=20
+step=7400 loss=0.01817 lr=2.67e-05 elapsed=13098s shards=20
+step=7450 loss=0.03740 lr=2.60e-05 elapsed=13160s shards=20
+step=7500 loss=0.02150 lr=2.54e-05 elapsed=13223s shards=20
+val step=7500: {'uniform4': 0.03153421054594219, 'uniform8': 0.04312921175733209, 'mixed': 0.02913095196709037} (+0 shards)
+step=7550 loss=0.02036 lr=2.48e-05 elapsed=13287s shards=20
+step=7600 loss=0.03853 lr=2.42e-05 elapsed=13350s shards=20
+step=7650 loss=0.03573 lr=2.36e-05 elapsed=13413s shards=20
+step=7700 loss=0.06593 lr=2.30e-05 elapsed=13475s shards=20
+step=7750 loss=0.02731 lr=2.24e-05 elapsed=13536s shards=20
+step=7800 loss=0.02953 lr=2.19e-05 elapsed=13596s shards=20
+step=7850 loss=0.02059 lr=2.13e-05 elapsed=13659s shards=20
+step=7900 loss=0.04622 lr=2.08e-05 elapsed=13721s shards=20
+step=7950 loss=0.04017 lr=2.03e-05 elapsed=13782s shards=20
+step=8000 loss=0.02849 lr=1.98e-05 elapsed=13842s shards=20
+val step=8000: {'uniform4': 0.031318782712332904, 'uniform8': 0.042922759195789695, 'mixed': 0.02897046401631087} (+0 shards)
+step=8050 loss=0.02591 lr=1.93e-05 elapsed=13907s shards=20
+step=8100 loss=0.02440 lr=1.88e-05 elapsed=13968s shards=20
+step=8150 loss=0.02366 lr=1.83e-05 elapsed=14030s shards=20
+step=8200 loss=0.03287 lr=1.78e-05 elapsed=14093s shards=20
+step=8250 loss=0.04826 lr=1.74e-05 elapsed=14155s shards=20
+step=8300 loss=0.04390 lr=1.69e-05 elapsed=14218s shards=20
+step=8350 loss=0.04213 lr=1.65e-05 elapsed=14280s shards=20
+step=8400 loss=0.02125 lr=1.61e-05 elapsed=14342s shards=20
+step=8450 loss=0.01440 lr=1.57e-05 elapsed=14403s shards=20
+step=8500 loss=0.02080 lr=1.53e-05 elapsed=14464s shards=20
+val step=8500: {'uniform4': 0.031167434062808752, 'uniform8': 0.04274168238043785, 'mixed': 0.028843298321589828} (+0 shards)
+step=8550 loss=0.02793 lr=1.50e-05 elapsed=14528s shards=20
+step=8600 loss=0.02315 lr=1.46e-05 elapsed=14591s shards=20
+step=8650 loss=0.03734 lr=1.42e-05 elapsed=14655s shards=20
+step=8700 loss=0.01984 lr=1.39e-05 elapsed=14717s shards=20
+step=8750 loss=0.00616 lr=1.36e-05 elapsed=14778s shards=20
+step=8800 loss=0.04140 lr=1.33e-05 elapsed=14839s shards=20
+step=8850 loss=0.01808 lr=1.30e-05 elapsed=14900s shards=20
+step=8900 loss=0.02459 lr=1.27e-05 elapsed=14961s shards=20
+step=8950 loss=0.02536 lr=1.25e-05 elapsed=15022s shards=20
+step=9000 loss=0.02911 lr=1.22e-05 elapsed=15085s shards=20
+val step=9000: {'uniform4': 0.03104604477994144, 'uniform8': 0.04262656974606216, 'mixed': 0.028756466461345553} (+0 shards)
+step=9050 loss=0.00863 lr=1.20e-05 elapsed=15148s shards=20
+step=9100 loss=0.04915 lr=1.18e-05 elapsed=15209s shards=20
+step=9150 loss=0.03831 lr=1.15e-05 elapsed=15270s shards=20
+step=9200 loss=0.05071 lr=1.13e-05 elapsed=15332s shards=20
+step=9250 loss=0.01986 lr=1.12e-05 elapsed=15394s shards=20
+step=9300 loss=0.00320 lr=1.10e-05 elapsed=15456s shards=20
+step=9350 loss=0.01073 lr=1.08e-05 elapsed=15519s shards=20
+step=9400 loss=0.02171 lr=1.07e-05 elapsed=15581s shards=20
+step=9450 loss=0.00569 lr=1.06e-05 elapsed=15641s shards=20
+step=9500 loss=0.04123 lr=1.04e-05 elapsed=15702s shards=20
+val step=9500: {'uniform4': 0.03090934467036277, 'uniform8': 0.042443249840289354, 'mixed': 0.02864913281518966} (+0 shards)
+step=9550 loss=0.04799 lr=1.03e-05 elapsed=15766s shards=20
+step=9600 loss=0.02996 lr=1.02e-05 elapsed=15828s shards=20
+step=9650 loss=0.03704 lr=1.02e-05 elapsed=15890s shards=20
+step=9700 loss=0.01535 lr=1.01e-05 elapsed=15952s shards=20
+step=9750 loss=0.03149 lr=1.01e-05 elapsed=16013s shards=20
+step=9800 loss=0.03733 lr=1.00e-05 elapsed=16073s shards=20
+step=9850 loss=0.01662 lr=1.00e-05 elapsed=16136s shards=20
+step=9900 loss=0.02280 lr=1.00e-05 elapsed=16198s shards=20
+done step=9902 val={'uniform4': 0.03087989240884781, 'uniform8': 0.04241912579163909, 'mixed': 0.028624251252040267}

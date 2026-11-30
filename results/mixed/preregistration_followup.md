@@ -60,3 +60,11 @@ Latency is not re-measured (hardware may differ from the earlier B200 table). No
    script misreported this as "no-go". **B was not run; it did not fail its gate.** Fix: chunked VAE decoding and LPIPS
    (no change to what is measured) and a corrected failure message. B is re-run unchanged (seeds, budgets, rules)
    as job 11053974 / `runs/followup_B.sh`.
+2. 2026-11-23: B re-run completed (job 11053974, 28 min). B1 result: **No-go** (best oracle−random CI upper −0.0088 > −0.01);
+   B2 not run, per the stop rule. See `followup_B_report.md`. The hold job 10910187 started afterwards and was not needed for B.
+
+## Outcomes (summary)
+- C / Stage 0: gate **passed** (PixArt-α 1024, 1 image, 50% tokens: 1.61×).
+- A: narrowed H1 **not supported** (0/4 budgets).
+- B: B1 **no-go**; B2 not run.
+
