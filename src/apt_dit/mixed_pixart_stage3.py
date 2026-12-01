@@ -24,6 +24,9 @@ IDX3 = list(range(1000, 2000))
 TOL = 16
 MAX_RUNS = 8
 TEACHERS = (20, 14, 10, 7, 5)
+ARMS = ("joint", "joint_random")       # matched arms (Stage 4: ("gated",))
+EXTRA = {}                             # extra sampler kwargs for matched arms (Stage 4: gate=10)
+TAG = "Stage 3"
 
 
 class Evaluator:
@@ -65,6 +68,12 @@ def match(args):
     ne, nm = (t.cuda() for t in null_text())
     cal = json.loads((OUT / "calibration.json").read_text())
     specs2 = arm_specs(cal)
+    cal_learned = None
+    if any(a.endswith("_learned") for a in ARMS):
+        from . import mixed_pixart_sample as smp
+        from .mixed_pixart_selector import LearnedScores
+        smp.SELECTOR = LearnedScores()
+        cal_learned = json.loads((OUT / "calibration_learned.json").read_text())
     ev = Evaluator(data, IDX3)
     (S3 / "metrics").mkdir(parents=True, exist_ok=True)
     ref_path = S3 / "ref512_teacher20.pt"
@@ -97,7 +106,7 @@ def match(args):
         plain(f"teacher{k}", dict(arm="fine", steps=k))
     for T in BUDGETS:
         target = plain(f"temporal_T{T}", specs2[f"temporal_T{T}"])["tokens"].float().mean().item()
-        for a in ("joint", "joint_random"):
+        for a in ARMS:
             name = f"{a}M_T{T}"
             if (S3 / f"metrics/{name}.pt").exists():
                 print("skip", name, flush=True)
@@ -105,10 +114,11 @@ def match(args):
             # --- tau search on token counts only (no decoding, no quality metric) ---
             hist, best = [], None
             lo = hi = None  # lo: (log tau, tokens > target); hi: (log tau, tokens < target)
-            lt = math.log(tau_for(cal["joint"], target))
+            lt = math.log(tau_for(cal_learned[a] if a.endswith("_learned") else cal["joint"], target))
+            nstep = 0
             for it in range(MAX_RUNS):
                 t0 = time.time()
-                lat, tok, turn = run(model, data, IDX3, dict(arm=a, tau=math.exp(lt)), ne=ne, nm=nm)
+                lat, tok, turn = run(model, data, IDX3, dict(arm=a, tau=math.exp(lt), **EXTRA.get(a, {})), ne=ne, nm=nm)
                 secs = time.time() - t0
                 m = tok.float().mean().item()
                 hist.append(dict(tau=math.exp(lt), tokens=m, seconds=secs))
@@ -124,11 +134,12 @@ def match(args):
                 if lo is not None and hi is not None:
                     w = (lo[1] - target) / (lo[1] - hi[1])
                     lt = lo[0] + w * (hi[0] - lo[0])
-                else:
-                    lt = lt + (math.log(1.06) if m > target else -math.log(1.06))
+                else:  # not bracketed yet: step outward, doubling the step each time
+                    nstep += 1
+                    lt = lt + (1 if m > target else -1) * math.log(1.06) * 2 ** (nstep - 1)
                 del lat, tok
             lt, m, lat, tok, turn, secs = best
-            finish(name, dict(arm=a, tau=math.exp(lt)), lat, tok, turn, secs,
+            finish(name, dict(arm=a, tau=math.exp(lt), **EXTRA.get(a, {})), lat, tok, turn, secs,
                    extra=dict(search=hist, target_tokens=target, matched=abs(m - target) <= TOL))
             del lat, tok, best
 
@@ -270,23 +281,99 @@ def report(args):
     print("\n".join(L), flush=True)
 
 
+def report4(args):
+    R, rows = rows_of(S3 / "metrics")
+    dec = {f"gatedM_vs_temporal_T{T}": beats(R, rows, f"gatedM_T{T}", f"temporal_T{T}") for T in BUDGETS}
+    wins = sum(d["beats"] for d in dec.values())
+    jdump(OUT / "stage4_results.json", dict(rows=rows, decisions=dec, h1_wins=wins, gate=EXTRA["gated"]["gate"]))
+    L = ["# Stage 4: step-gated joint vs temporal, token-matched (PixArt-α 1024)", "",
+         "Pre-registration: `preregistration_stage4.md`. Fresh prompts (eval split 2,000-2,999); same frozen adapter, sampler "
+         f"and metrics as Stages 2-3. gated = temporal rule at steps 3-{EXTRA['gated']['gate'] - 1}, joint rule from step "
+         f"{EXTRA['gated']['gate']}; one τ chosen on token counts only to match temporal (±16).", "",
+         "| Arm | τ | Tokens/step | target | search runs | GFLOPs/img | FID-T | LPIPS [95% CI] | CLIP |",
+         "|---|---:|---:|---:|---:|---:|---:|---|---:|"]
+    for n, r in sorted(rows.items(), key=lambda kv: -kv[1]["gflops"]):
+        ci = f"[{r['lpips_ci'][0]:.4f}, {r['lpips_ci'][1]:.4f}]" if r["lpips_ci"] else ""
+        tau = f"{r['tau']:.4f}" if r["tau"] else "—"
+        tgt = f"{r['target_tokens']:.1f}" if r["target_tokens"] else "—"
+        L.append(f"| {n} | {tau} | {r['tokens']:.1f} | {tgt} | {r['search_runs'] or '—'} | {r['gflops']:.0f} | "
+                 f"{r['fid_t']:.2f} | {r['lpips']:.4f} {ci} | {r['clip']:.2f} |")
+    L += ["", "## Pre-registered decisions", "",
+          "| Contrast | Tokens (a / b) | FID-T (a / b) | ΔLPIPS [95% CI] | (i) | (ii) | (iii) | beats |",
+          "|---|---|---|---|:-:|:-:|:-:|:-:|"]
+    for k, d in dec.items():
+        c = ["✓" if v else "✗" for v in d["checks"]]
+        L.append(f"| {k} | {d['tokens'][0]:.1f} / {d['tokens'][1]:.1f} | {d['fid'][0]:.2f} / {d['fid'][1]:.2f} | "
+                 f"{d['delta']:+.4f} [{d['ci'][0]:+.4f}, {d['ci'][1]:+.4f}] | {c[0]} | {c[1]} | {c[2]} | {'✓' if d['beats'] else '✗'} |")
+    L += ["", f"**H1″ (step-gated, token-matched)**: gated beats temporal at {wins}/3 budgets → "
+          f"**{'SUPPORTED' if wins >= 2 else 'NOT SUPPORTED'}**"]
+    (OUT / "stage4_report.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L), flush=True)
+
+
+def report5(args):
+    R, rows = rows_of(S3 / "metrics")
+    pairs = {"primary": ("gated_learnedM", "temporal_learnedM"), "secondary": ("gated_learnedM", "temporal"),
+             "replication_stage4": ("gatedM", "temporal")}
+    dec = {k: {T: beats(R, rows, f"{a}_T{T}", f"{b}_T{T}") for T in BUDGETS} for k, (a, b) in pairs.items()}
+    wins = {k: sum(d[T]["beats"] for T in BUDGETS) for k, d in dec.items()}
+    jdump(OUT / "stage5_results.json", dict(rows=rows, decisions={k: {str(T): v for T, v in d.items()} for k, d in dec.items()},
+                                            wins=wins))
+    L = ["# Stage 5: learned selector + Stage 4 replication, token-matched (PixArt-α 1024)", "",
+         "Pre-registration: `preregistration_stage5.md`. Fresh prompts (eval split 3,000-3,999); same frozen adapter, sampler "
+         "and metrics as Stages 2-4. All adaptive arms' τ chosen on token counts only to match temporal (±16).", "",
+         "| Arm | τ | Tokens/step | target | search runs | GFLOPs/img | FID-T | LPIPS [95% CI] | CLIP |",
+         "|---|---:|---:|---:|---:|---:|---:|---|---:|"]
+    for n, r in sorted(rows.items(), key=lambda kv: -kv[1]["gflops"]):
+        ci = f"[{r['lpips_ci'][0]:.4f}, {r['lpips_ci'][1]:.4f}]" if r["lpips_ci"] else ""
+        tau = f"{r['tau']:.5f}" if r["tau"] else "—"
+        tgt = f"{r['target_tokens']:.1f}" if r["target_tokens"] else "—"
+        L.append(f"| {n} | {tau} | {r['tokens']:.1f} | {tgt} | {r['search_runs'] or '—'} | {r['gflops']:.0f} | "
+                 f"{r['fid_t']:.2f} | {r['lpips']:.4f} {ci} | {r['clip']:.2f} |")
+    names = {"primary": "H1‴ (primary): gated_learned vs temporal_learned",
+             "secondary": "secondary: gated_learned vs temporal (Δ³)",
+             "replication_stage4": "replication of Stage 4: gated (Δ³) vs temporal (Δ³)"}
+    for k in pairs:
+        L += ["", f"## {names[k]}", "", "| Budget | Tokens (a / b) | FID-T (a / b) | ΔLPIPS [95% CI] | (i) | (ii) | (iii) | beats |",
+              "|---|---|---|---|:-:|:-:|:-:|:-:|"]
+        for T in BUDGETS:
+            d = dec[k][T]
+            c = ["✓" if v else "✗" for v in d["checks"]]
+            L.append(f"| {T} | {d['tokens'][0]:.1f} / {d['tokens'][1]:.1f} | {d['fid'][0]:.2f} / {d['fid'][1]:.2f} | "
+                     f"{d['delta']:+.4f} [{d['ci'][0]:+.4f}, {d['ci'][1]:+.4f}] | {c[0]} | {c[1]} | {c[2]} | {'✓' if d['beats'] else '✗'} |")
+        L.append(f"\n**{wins[k]}/3 budgets → {'SUPPORTED' if wins[k] >= 2 else 'NOT SUPPORTED'}**")
+    (OUT / "stage5_report.md").write_text("\n".join(L) + "\n")
+    print("\n".join(L), flush=True)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("cmd", choices=["match", "throughput", "report"])
+    p.add_argument("--stage4", action="store_true", help="step-gated joint on fresh prompts 2000-2999")
+    p.add_argument("--stage5", action="store_true", help="learned selector + Stage 4 replication on prompts 3000-3999")
     p.add_argument("--stage", type=int, default=3)
     p.add_argument("--arms", default="")
     p.add_argument("--smoke", action="store_true", help="16 prompts, 2 search runs, separate output folder")
     args = p.parse_args()
+    global S3, IDX3, MAX_RUNS, OUT, TEACHERS, ARMS, EXTRA
+    if args.stage4:
+        S3, IDX3, TEACHERS, ARMS, EXTRA = ART / "stage4", list(range(2000, 3000)), (20,), ("gated",), {"gated": dict(gate=10)}
+    if args.stage5:
+        S3, IDX3, TEACHERS = ART / "stage5", list(range(3000, 4000)), (20,)
+        ARMS = ("gated", "temporal_learned", "gated_learned")
+        EXTRA = {"gated": dict(gate=10), "gated_learned": dict(gate=10)}
     if args.smoke:
-        global S3, IDX3, MAX_RUNS, OUT
-        S3, IDX3, MAX_RUNS = ART / "stage3_smoke", list(range(1000, 1016)), 2
+        S3, IDX3, MAX_RUNS = ART / ("stage5_smoke" if args.stage5 else "stage4_smoke" if args.stage4 else "stage3_smoke"), [IDX3[0] + i for i in range(16)], 2
         smoke_out = OUT / "smoke"
         smoke_out.mkdir(exist_ok=True)
-        for f in ("calibration.json", "flops.json"):
+        for f in ("calibration.json", "flops.json", "calibration_learned.json"):
+            if not (OUT / f).exists():
+                continue
             (smoke_out / f).write_text((OUT / f).read_text())
         OUT = smoke_out
     torch.backends.cuda.matmul.allow_tf32 = True
-    dict(match=match, throughput=throughput, report=report)[args.cmd](args)
+    rep = report5 if args.stage5 else report4 if args.stage4 else report
+    dict(match=match, throughput=throughput, report=rep)[args.cmd](args)
 
 
 if __name__ == "__main__":

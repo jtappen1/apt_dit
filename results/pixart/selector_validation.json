@@ -1,0 +1,7 @@
+{
+  "val_mse_log": 0.17786792178145228,
+  "spearman_learned_p4": 0.6759708523750305,
+  "spearman_learned_p8": 0.6629804372787476,
+  "spearman_delta3_p4": 0.5054214000701904,
+  "spearman_delta3_p8": 0.521289587020874
+}

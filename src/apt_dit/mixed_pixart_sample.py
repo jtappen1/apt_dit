@@ -16,6 +16,7 @@ from .mixed_pixart import REPO, tokens_for
 WARMUP = 3
 NB = 16          # blocks per side
 FINE = 4096
+SELECTOR = None  # set to a LearnedScores instance for *_learned arms (mixed_pixart_selector.py)
 
 
 def make_scheduler(steps):
@@ -76,7 +77,7 @@ def permute_blocks(layout, gen):
 
 @torch.no_grad()
 def sample(model, seeds, enc, mask, null_enc, null_mask, *, arm="fine", steps=20, cfg=4.5, tau=None,
-           target=None, random_seed=0, autocast=False):
+           target=None, random_seed=0, autocast=False, gate=None):
     """Return final latents [B,4,128,128] (bf16) and stats (tokens per step, mask turnover)."""
     B = len(seeds)
     x = initial_noise(seeds)
@@ -92,19 +93,29 @@ def sample(model, seeds, enc, mask, null_enc, null_mask, *, arm="fine", steps=20
             if arm in ("uniform4", "uniform8"):
                 layout[:] = int(arm[-1])
             else:
-                d = hist[-1] - 3 * hist[-2] + 3 * hist[-3] - hist[-4]
-                sc = window_scores(d)
-                if arm == "temporal":
+                if arm.endswith("_learned"):  # Stage 5: predicted per-block error replaces the Δ³ window score
+                    sc = SELECTOR(hist, t)
+                    arm_ = arm.removesuffix("_learned")
+                else:
+                    d = hist[-1] - 3 * hist[-2] + 3 * hist[-3] - hist[-4]
+                    sc = window_scores(d)
+                    arm_ = arm
+                if arm_ == "temporal":
                     layout = choose({p: s.flatten(1).mean(1)[:, None, None].expand(-1, NB, NB) for p, s in sc.items()}, tau)
-                elif arm in ("spatial", "spatial_random"):
+                elif arm_ in ("spatial", "spatial_random"):
                     if fixed is None:
                         fixed = budget_layout(sc[8], target, steps)
                         if arm == "spatial_random":
                             fixed = permute_blocks(fixed, gen)
                     layout = fixed
-                elif arm in ("joint", "joint_random"):
+                elif arm_ == "gated":  # Stage 4: temporal rule before `gate`, joint rule from `gate` on (same tau)
+                    if i < gate:
+                        layout = choose({p: s.flatten(1).mean(1)[:, None, None].expand(-1, NB, NB) for p, s in sc.items()}, tau)
+                    else:
+                        layout = choose(sc, tau)
+                elif arm_ in ("joint", "joint_random"):
                     layout = choose(sc, tau)
-                    if arm == "joint_random":
+                    if arm_ == "joint_random":
                         layout = permute_blocks(layout, gen)
                 else:
                     raise ValueError(arm)
