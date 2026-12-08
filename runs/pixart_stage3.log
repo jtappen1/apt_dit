@@ -1,0 +1,278 @@
+
+--------------------------------------------------------------------------
+The SLURM CLI FILTER is now enforcing resource constraints as of:
+August 3, 2026.
+
+| PARTITION       | CPUS/GPU | CPU MEMORY / CPU (or GPU )   | GPU MEMORY |
+|-----------------|----------|------------------------------|------------|
+| dgx-b200        |       28 |  8    GB / CPU, (224 GB/GPU) |     180 GB |
+| b200-mig90      |       14 |  8    GB / CPU, (112 GB/GPU) |      90 GB |
+| b200-mig45      |        6 |  8    GB / CPU, ( 56 GB/GPU) |      45 GB |
+| genoa-std-mem   |        - | 5632  MB / CPU               |          - |
+| genoa-lrg-mem   |        - | 15872 MB / CPU               |          - |
+
+For further details, please review our guide (on campus or VPN):
+https://docs.parcc.upenn.edu/docs/notes/filter.html
+--------------------------------------------------------------------------
+
+# [96mSTATUS[0m                      : SLURM CLI FILTER
+#SBATCH -p genoa-std-mem      [90m# partition[0m
+#SBATCH -c 8                  [90m# CPUs / task[0m
+# [96mSTATUS[0m                      : interpolated
+#SBATCH -p genoa-std-mem      [90m# partition[0m
+#SBATCH -n 1                  [90m# tasks, MPI ranks[0m
+#SBATCH -c 8                  [90m# CPUs / task[0m
+[90m#SBATCH -N 1                  #   implicit nodes[0m
+[90m#SBATCH --ntasks-per-node=1   #   implicit tasks / node[0m
+[90m#SBATCH --memory=44G          #   implicit memory / node[0m
+[90m#SBATCH --mem-per-cpu=5632M   #   implicit memory / CPU[0m
+
+/vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/huggingface_hub/utils/_validators.py:205: UserWarning: The `local_dir_use_symlinks` argument is deprecated and ignored in `hf_hub_download`. Downloading to a local directory does not use symlinks anymore.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Some weights of the model checkpoint at PixArt-alpha/PixArt-XL-2-1024-MS were not used when initializing PixArtTransformer2DModel: 
+ ['caption_projection.y_embedding']
+teacher20 1 {'per_image_s': 0.4976910203695297, 'images': 16, 'tokens': 4096.0}
+teacher20 8 {'per_image_s': 0.42183562368154526, 'images': 32, 'tokens': 4096.0}
+teacher20 16 {'per_image_s': 0.4191876985132694, 'images': 64, 'tokens': 4096.0}
+teacher14 1 {'per_image_s': 0.3640423119068146, 'images': 16, 'tokens': 4096.0}
+teacher14 8 {'per_image_s': 0.2995418533682823, 'images': 32, 'tokens': 4096.0}
+teacher14 16 {'per_image_s': 0.29427026212215424, 'images': 64, 'tokens': 4096.0}
+teacher10 1 {'per_image_s': 0.2750118374824524, 'images': 16, 'tokens': 4096.0}
+teacher10 8 {'per_image_s': 0.21560513228178024, 'images': 32, 'tokens': 4096.0}
+teacher10 16 {'per_image_s': 0.21070465818047523, 'images': 64, 'tokens': 4096.0}
+teacher7 1 {'per_image_s': 0.2065812647342682, 'images': 16, 'tokens': 4096.0}
+teacher7 8 {'per_image_s': 0.15302681177854538, 'images': 32, 'tokens': 4096.0}
+teacher7 16 {'per_image_s': 0.14837046340107918, 'images': 64, 'tokens': 4096.0}
+teacher5 1 {'per_image_s': 0.16173164546489716, 'images': 16, 'tokens': 4096.0}
+teacher5 8 {'per_image_s': 0.11037688702344894, 'images': 32, 'tokens': 4096.0}
+teacher5 16 {'per_image_s': 0.10651946812868118, 'images': 64, 'tokens': 4096.0}
+fine_token 1 {'per_image_s': 0.7387759536504745, 'images': 16, 'tokens': 4096.0}
+fine_token 8 {'per_image_s': 0.6395603269338608, 'images': 32, 'tokens': 4096.0}
+fine_token 16 {'per_image_s': 0.6293429024517536, 'images': 64, 'tokens': 4096.0}
+uniform4 1 {'per_image_s': 0.4549298882484436, 'images': 16, 'tokens': 1484.800048828125}
+uniform4 8 {'per_image_s': 0.19465484470129013, 'images': 32, 'tokens': 1484.800048828125}
+uniform4 16 {'per_image_s': 0.19037216156721115, 'images': 64, 'tokens': 1484.800048828125}
+uniform8 1 {'per_image_s': 0.4450679272413254, 'images': 16, 'tokens': 832.0}
+uniform8 8 {'per_image_s': 0.11624648422002792, 'images': 32, 'tokens': 832.0}
+uniform8 16 {'per_image_s': 0.10477564856410027, 'images': 64, 'tokens': 832.0}
+temporal_T3200 1 {'per_image_s': 0.4861614853143692, 'images': 16, 'tokens': 2912.800048828125}
+temporal_T3200 8 {'per_image_s': 0.6237330958247185, 'images': 32, 'tokens': 2874.39990234375}
+temporal_T3200 16 {'per_image_s': 0.6256205327808857, 'images': 64, 'tokens': 2947.60009765625}
+joint_T3200 1 {'per_image_s': 1.7949680238962173, 'images': 16, 'tokens': 3238.309326171875}
+joint_T3200 8 {'per_image_s': 0.7694656103849411, 'images': 32, 'tokens': 3186.00634765625}
+joint_T3200 16 {'per_image_s': 0.6759662143886089, 'images': 64, 'tokens': 3208.97265625}
+joint_random_T3200 1 {'per_image_s': 1.619438424706459, 'images': 16, 'tokens': 3510.859375}
+joint_random_T3200 8 {'per_image_s': 0.7626486495137215, 'images': 32, 'tokens': 3497.964111328125}
+joint_random_T3200 16 {'per_image_s': 0.6770675107836723, 'images': 64, 'tokens': 3514.97021484375}
+spatial_T3200 1 {'per_image_s': 0.5780753791332245, 'images': 16, 'tokens': 3198.39990234375}
+spatial_T3200 8 {'per_image_s': 0.45679865032434464, 'images': 32, 'tokens': 3198.39990234375}
+spatial_T3200 16 {'per_image_s': 0.4488893300294876, 'images': 64, 'tokens': 3198.39990234375}
+spatial_random_T3200 1 {'per_image_s': 0.5779289603233337, 'images': 16, 'tokens': 3198.39990234375}
+spatial_random_T3200 8 {'per_image_s': 0.4578872174024582, 'images': 32, 'tokens': 3198.39990234375}
+spatial_random_T3200 16 {'per_image_s': 0.4486217312514782, 'images': 64, 'tokens': 3198.39990234375}
+temporal_T2400 1 {'per_image_s': 0.47277645766735077, 'images': 16, 'tokens': 1873.5999755859375}
+temporal_T2400 8 {'per_image_s': 0.5119677558541298, 'images': 32, 'tokens': 2030.800048828125}
+temporal_T2400 16 {'per_image_s': 0.6137765869498253, 'images': 64, 'tokens': 2043.4000244140625}
+joint_T2400 1 {'per_image_s': 1.6505229324102402, 'images': 16, 'tokens': 2429.921875}
+joint_T2400 8 {'per_image_s': 0.6429968848824501, 'images': 32, 'tokens': 2354.27978515625}
+joint_T2400 16 {'per_image_s': 0.5887440070509911, 'images': 64, 'tokens': 2384.446044921875}
+joint_random_T2400 1 {'per_image_s': 1.3008650243282318, 'images': 16, 'tokens': 2792.25634765625}
+joint_random_T2400 8 {'per_image_s': 0.7204247564077377, 'images': 32, 'tokens': 2695.628173828125}
+joint_random_T2400 16 {'per_image_s': 0.6631121560931206, 'images': 64, 'tokens': 2749.028076171875}
+spatial_T2400 1 {'per_image_s': 0.46808965504169464, 'images': 16, 'tokens': 2402.800048828125}
+spatial_T2400 8 {'per_image_s': 0.33543260395526886, 'images': 32, 'tokens': 2402.800048828125}
+spatial_T2400 16 {'per_image_s': 0.3282255381345749, 'images': 64, 'tokens': 2402.800048828125}
+spatial_random_T2400 1 {'per_image_s': 0.47670429944992065, 'images': 16, 'tokens': 2402.800048828125}
+spatial_random_T2400 8 {'per_image_s': 0.33581000566482544, 'images': 32, 'tokens': 2402.800048828125}
+spatial_random_T2400 16 {'per_image_s': 0.3266415186226368, 'images': 64, 'tokens': 2402.800048828125}
+temporal_T1600 1 {'per_image_s': 0.46578915417194366, 'images': 16, 'tokens': 1468.0}
+temporal_T1600 8 {'per_image_s': 0.22920182347297668, 'images': 32, 'tokens': 1456.0}
+temporal_T1600 16 {'per_image_s': 0.23854396492242813, 'images': 64, 'tokens': 1463.800048828125}
+joint_T1600 1 {'per_image_s': 1.3120900094509125, 'images': 16, 'tokens': 1555.731201171875}
+joint_T1600 8 {'per_image_s': 0.5508689284324646, 'images': 32, 'tokens': 1523.6734619140625}
+joint_T1600 16 {'per_image_s': 0.4595920853316784, 'images': 64, 'tokens': 1547.9710693359375}
+joint_random_T1600 1 {'per_image_s': 0.9701534360647202, 'images': 16, 'tokens': 1611.8499755859375}
+joint_random_T1600 8 {'per_image_s': 0.5774398818612099, 'images': 32, 'tokens': 1588.2437744140625}
+joint_random_T1600 16 {'per_image_s': 0.5224095284938812, 'images': 64, 'tokens': 1656.1539306640625}
+spatial_T1600 1 {'per_image_s': 0.4653240293264389, 'images': 16, 'tokens': 1597.0}
+spatial_T1600 8 {'per_image_s': 0.21076368540525436, 'images': 32, 'tokens': 1597.0}
+spatial_T1600 16 {'per_image_s': 0.20969298481941223, 'images': 64, 'tokens': 1597.0}
+spatial_random_T1600 1 {'per_image_s': 0.4651987701654434, 'images': 16, 'tokens': 1597.0}
+spatial_random_T1600 8 {'per_image_s': 0.21180135011672974, 'images': 32, 'tokens': 1597.0}
+spatial_random_T1600 16 {'per_image_s': 0.2103918381035328, 'images': 64, 'tokens': 1597.0}
+/vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/huggingface_hub/utils/_validators.py:205: UserWarning: The `local_dir_use_symlinks` argument is deprecated and ignored in `hf_hub_download`. Downloading to a local directory does not use symlinks anymore.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Some weights of the model checkpoint at PixArt-alpha/PixArt-XL-2-1024-MS were not used when initializing PixArtTransformer2DModel: 
+ ['caption_projection.y_embedding']
+/vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/torchvision/models/_utils.py:207: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/torchvision/models/_utils.py:222: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading weights:   0%|          | 0/590 [00:00<?, ?it/s]Loading weights:  90%|████████▉ | 529/590 [00:00<00:00, 5200.83it/s]Loading weights: 100%|██████████| 590/590 [00:00<00:00, 5337.62it/s]
+teacher20: tokens=4096.0 lpips=0.0000 clip=26.18 (422s sampling)
+teacher14: tokens=4096.0 lpips=0.1395 clip=26.21 (295s sampling)
+teacher10: tokens=4096.0 lpips=0.2296 clip=26.19 (211s sampling)
+teacher7: tokens=4096.0 lpips=0.3513 clip=26.07 (149s sampling)
+teacher5: tokens=4096.0 lpips=0.5134 clip=25.65 (107s sampling)
+temporal_T3200: tokens=2980.3 lpips=0.1965 clip=25.70 (627s sampling)
+  search jointM_T3200 it=0 tau=0.05308 tokens=2907.0 target=2980.3
+  search jointM_T3200 it=1 tau=0.05008 tokens=3098.8 target=2980.3
+  search jointM_T3200 it=2 tau=0.05191 tokens=2982.0 target=2980.3
+jointM_T3200: tokens=2982.0 lpips=0.1893 clip=26.01 (583s sampling)
+  search joint_randomM_T3200 it=0 tau=0.05308 tokens=3279.8 target=2980.3
+  search joint_randomM_T3200 it=1 tau=0.05627 tokens=3085.8 target=2980.3
+  search joint_randomM_T3200 it=2 tau=0.05964 tokens=2845.1 target=2980.3
+  search joint_randomM_T3200 it=3 tau=0.05772 tokens=2988.0 target=2980.3
+joint_randomM_T3200: tokens=2988.0 lpips=0.2676 clip=25.64 (628s sampling)
+temporal_T2400: tokens=2096.8 lpips=0.3289 clip=25.48 (595s sampling)
+  search jointM_T2400 it=0 tau=0.06457 tokens=2118.5 target=2096.8
+  search jointM_T2400 it=1 tau=0.06845 tokens=1812.8 target=2096.8
+  search jointM_T2400 it=2 tau=0.06484 tokens=2096.7 target=2096.8
+jointM_T2400: tokens=2096.7 lpips=0.3380 clip=25.79 (452s sampling)
+  search joint_randomM_T2400 it=0 tau=0.06457 tokens=2417.8 target=2096.8
+  search joint_randomM_T2400 it=1 tau=0.06845 tokens=2007.4 target=2096.8
+  search joint_randomM_T2400 it=2 tau=0.06758 tokens=2106.7 target=2096.8
+joint_randomM_T2400: tokens=2106.7 lpips=0.3716 clip=25.40 (514s sampling)
+temporal_T1600: tokens=1504.8 lpips=0.4105 clip=25.17 (300s sampling)
+  search jointM_T1600 it=0 tau=0.07341 tokens=1400.7 target=1504.8
+  search jointM_T1600 it=1 tau=0.06926 tokens=1742.4 target=1504.8
+  search jointM_T1600 it=2 tau=0.07212 tokens=1502.2 target=1504.8
+jointM_T1600: tokens=1502.2 lpips=0.4131 clip=25.53 (342s sampling)
+  search joint_randomM_T1600 it=0 tau=0.07341 tokens=1456.4 target=1504.8
+  search joint_randomM_T1600 it=1 tau=0.06926 tokens=1918.6 target=1504.8
+  search joint_randomM_T1600 it=2 tau=0.07297 tokens=1503.2 target=1504.8
+joint_randomM_T1600: tokens=1503.2 lpips=0.4248 clip=25.22 (409s sampling)
+/vast/home/m/maxmerc/apt_dit/.venv/lib/python3.12/site-packages/huggingface_hub/utils/_validators.py:205: UserWarning: The `local_dir_use_symlinks` argument is deprecated and ignored in `hf_hub_download`. Downloading to a local directory does not use symlinks anymore.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Some weights of the model checkpoint at PixArt-alpha/PixArt-XL-2-1024-MS were not used when initializing PixArtTransformer2DModel: 
+ ['caption_projection.y_embedding']
+jointM_T1600 1 {'per_image_s': 1.9307568222284317, 'images': 16, 'tokens': 1537.1500244140625}
+jointM_T1600 8 {'per_image_s': 0.5576232001185417, 'images': 32, 'tokens': 1520.143798828125}
+jointM_T1600 16 {'per_image_s': 0.46628081798553467, 'images': 64, 'tokens': 1523.5445556640625}
+jointM_T2400 1 {'per_image_s': 2.0265171080827713, 'images': 16, 'tokens': 2204.809326171875}
+jointM_T2400 8 {'per_image_s': 0.6417937502264977, 'images': 32, 'tokens': 2156.72509765625}
+jointM_T2400 16 {'per_image_s': 0.5365530997514725, 'images': 64, 'tokens': 2139.34619140625}
+jointM_T3200 1 {'per_image_s': 1.49617101252079, 'images': 16, 'tokens': 3054.16552734375}
+jointM_T3200 8 {'per_image_s': 0.7043150365352631, 'images': 32, 'tokens': 3057.934326171875}
+jointM_T3200 16 {'per_image_s': 0.6314763203263283, 'images': 64, 'tokens': 3030.432861328125}
+joint_randomM_T1600 1 {'per_image_s': 1.2069041281938553, 'images': 16, 'tokens': 1529.471923828125}
+joint_randomM_T1600 8 {'per_image_s': 0.5990302935242653, 'images': 32, 'tokens': 1554.362548828125}
+joint_randomM_T1600 16 {'per_image_s': 0.5241048373281956, 'images': 64, 'tokens': 1526.317138671875}
+joint_randomM_T2400 1 {'per_image_s': 1.3021834939718246, 'images': 16, 'tokens': 2202.91552734375}
+joint_randomM_T2400 8 {'per_image_s': 0.6809986531734467, 'images': 32, 'tokens': 2197.45947265625}
+joint_randomM_T2400 16 {'per_image_s': 0.5846115574240685, 'images': 64, 'tokens': 2170.19677734375}
+joint_randomM_T3200 1 {'per_image_s': 1.2363681197166443, 'images': 16, 'tokens': 3071.012451171875}
+joint_randomM_T3200 8 {'per_image_s': 0.7555196657776833, 'images': 32, 'tokens': 3043.45458984375}
+joint_randomM_T3200 16 {'per_image_s': 0.6830192916095257, 'images': 64, 'tokens': 3044.57275390625}
+teacher10 1 {'per_image_s': 0.27672116458415985, 'images': 16, 'tokens': 4096.0}
+teacher10 8 {'per_image_s': 0.21545787900686264, 'images': 32, 'tokens': 4096.0}
+teacher10 16 {'per_image_s': 0.21093786135315895, 'images': 64, 'tokens': 4096.0}
+teacher14 1 {'per_image_s': 0.3650641590356827, 'images': 16, 'tokens': 4096.0}
+teacher14 8 {'per_image_s': 0.29983578622341156, 'images': 32, 'tokens': 4096.0}
+teacher14 16 {'per_image_s': 0.29448771104216576, 'images': 64, 'tokens': 4096.0}
+teacher20 1 {'per_image_s': 0.5025383830070496, 'images': 16, 'tokens': 4096.0}
+teacher20 8 {'per_image_s': 0.42785829305648804, 'images': 32, 'tokens': 4096.0}
+teacher20 16 {'per_image_s': 0.42106493562459946, 'images': 64, 'tokens': 4096.0}
+teacher5 1 {'per_image_s': 0.16342703998088837, 'images': 16, 'tokens': 4096.0}
+teacher5 8 {'per_image_s': 0.1107301115989685, 'images': 32, 'tokens': 4096.0}
+teacher5 16 {'per_image_s': 0.10651524737477303, 'images': 64, 'tokens': 4096.0}
+teacher7 1 {'per_image_s': 0.20847444236278534, 'images': 16, 'tokens': 4096.0}
+teacher7 8 {'per_image_s': 0.15327322483062744, 'images': 32, 'tokens': 4096.0}
+teacher7 16 {'per_image_s': 0.1487514153122902, 'images': 64, 'tokens': 4096.0}
+temporal_T1600 1 {'per_image_s': 0.4685053527355194, 'images': 16, 'tokens': 1578.4000244140625}
+temporal_T1600 8 {'per_image_s': 0.3083140477538109, 'images': 32, 'tokens': 1524.4000244140625}
+temporal_T1600 16 {'per_image_s': 0.3856297582387924, 'images': 64, 'tokens': 1544.800048828125}
+temporal_T2400 1 {'per_image_s': 0.4797864854335785, 'images': 16, 'tokens': 2396.800048828125}
+temporal_T2400 8 {'per_image_s': 0.549389012157917, 'images': 32, 'tokens': 2222.800048828125}
+temporal_T2400 16 {'per_image_s': 0.6463377773761749, 'images': 64, 'tokens': 2265.39990234375}
+temporal_T3200 1 {'per_image_s': 0.493124321103096, 'images': 16, 'tokens': 3164.800048828125}
+temporal_T3200 8 {'per_image_s': 0.6362321972846985, 'images': 32, 'tokens': 3194.800048828125}
+temporal_T3200 16 {'per_image_s': 0.6308275610208511, 'images': 64, 'tokens': 3101.199951171875}
+# Stage 3: token-matched H1 re-test and throughput (PixArt-α 1024)
+
+Pre-registration: `preregistration_stage3.md`. Fresh prompts (eval split 1,000-1,999); same frozen adapter, sampler and metrics as Stage 2. jointM / joint_randomM τ chosen on token counts only to match temporal (±16).
+
+## Part A: matched arms
+
+| Arm | τ | Tokens/step | target | search runs | GFLOPs/img | FID-T | LPIPS [95% CI] | CLIP |
+|---|---:|---:|---:|---:|---:|---:|---|---:|
+| teacher20 | — | 4096.0 | — | — | 260381 | 0.00 | 0.0000  | 26.18 |
+| temporal_T3200 | 0.0567 | 2980.3 | — | — | 188285 | 56.11 | 0.1965 [0.1888, 0.2043] | 25.70 |
+| joint_randomM_T3200 | 0.0577 | 2988.0 | 2980.3 | 4 | 183088 | 60.97 | 0.2676 [0.2642, 0.2711] | 25.64 |
+| teacher14 | — | 4096.0 | — | — | 182267 | 22.86 | 0.1395 [0.1348, 0.1442] | 26.21 |
+| jointM_T3200 | 0.0519 | 2982.0 | 2980.3 | 3 | 181737 | 30.11 | 0.1893 [0.1853, 0.1933] | 26.01 |
+| temporal_T2400 | 0.0629 | 2096.8 | — | — | 131352 | 96.23 | 0.3289 [0.3217, 0.3365] | 25.48 |
+| teacher10 | — | 4096.0 | — | — | 130190 | 30.70 | 0.2296 [0.2243, 0.2349] | 26.19 |
+| joint_randomM_T2400 | 0.0676 | 2106.7 | 2096.8 | 3 | 126357 | 90.47 | 0.3716 [0.3673, 0.3759] | 25.40 |
+| jointM_T2400 | 0.0648 | 2096.7 | 2096.8 | 3 | 125123 | 57.29 | 0.3380 [0.3333, 0.3430] | 25.79 |
+| temporal_T1600 | 0.0698 | 1504.8 | — | — | 93292 | 123.86 | 0.4105 [0.4057, 0.4154] | 25.17 |
+| teacher7 | — | 4096.0 | — | — | 91133 | 39.64 | 0.3513 [0.3455, 0.3573] | 26.07 |
+| joint_randomM_T1600 | 0.0730 | 1503.2 | 1504.8 | 3 | 88389 | 108.62 | 0.4248 [0.4201, 0.4292] | 25.22 |
+| jointM_T1600 | 0.0721 | 1502.2 | 1504.8 | 3 | 87455 | 77.97 | 0.4131 [0.4083, 0.4178] | 25.53 |
+| teacher5 | — | 4096.0 | — | — | 65095 | 57.41 | 0.5134 [0.5073, 0.5195] | 25.65 |
+
+## Pre-registered decisions
+
+| Contrast | Tokens (a / b) | FID-T (a / b) | ΔLPIPS [95% CI] | (i) | (ii) | (iii) | beats |
+|---|---|---|---|:-:|:-:|:-:|:-:|
+| jointM_vs_temporal_T3200 | 2982.0 / 2980.3 | 30.11 / 56.11 | -0.0072 [-0.0132, -0.0012] | ✓ | ✓ | ✓ | ✓ |
+| jointM_vs_joint_randomM_T3200 | 2982.0 / 2988.0 | 30.11 / 60.97 | -0.0783 [-0.0807, -0.0761] | ✓ | ✓ | ✓ | ✓ |
+| jointM_vs_temporal_T2400 | 2096.7 / 2096.8 | 57.29 / 96.23 | +0.0092 [+0.0030, +0.0149] | ✗ | ✓ | ✓ | ✗ |
+| jointM_vs_joint_randomM_T2400 | 2096.7 / 2106.7 | 57.29 / 90.47 | -0.0335 [-0.0360, -0.0311] | ✓ | ✓ | ✓ | ✓ |
+| jointM_vs_temporal_T1600 | 1502.2 / 1504.8 | 77.97 / 123.86 | +0.0026 [-0.0008, +0.0059] | ✗ | ✓ | ✓ | ✗ |
+| jointM_vs_joint_randomM_T1600 | 1502.2 / 1503.2 | 77.97 / 108.62 | -0.0117 [-0.0139, -0.0097] | ✓ | ✓ | ✓ | ✓ |
+
+**H1′ (token-matched)**: jointM beats temporal at 1/3 budgets → **NOT SUPPORTED**
+
+## Part B: per-image sampling time (s) by batch size
+
+### Stage 2 arms
+
+| Arm | LPIPS | b=1 | b=8 | b=16 | dominated at b=1 | b=8 | b=16 |
+|---|---:|---:|---:|---:|---|---|---|
+| teacher20 | 0.0000 | 0.498 | 0.422 | 0.419 | — | — | — |
+| fine_token | 0.0652 | 0.739 | 0.640 | 0.629 | — | — | — |
+| joint_random_T3200 | 0.1788 | 1.619 | 0.763 | 0.677 | teacher14, teacher20 | teacher14, teacher20 | teacher14, teacher20 |
+| spatial_T3200 | 0.3025 | 0.578 | 0.457 | 0.449 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 |
+| spatial_random_T3200 | 0.3029 | 0.578 | 0.458 | 0.449 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 |
+| joint_T3200 | 0.1607 | 1.795 | 0.769 | 0.676 | teacher14, teacher20 | teacher14, teacher20 | teacher14, teacher20 |
+| temporal_T3200 | 0.2031 | 0.486 | 0.624 | 0.626 | teacher14 | teacher14, teacher20 | teacher14, teacher20 |
+| teacher14 | 0.1370 | 0.364 | 0.300 | 0.294 | — | — | — |
+| joint_random_T2400 | 0.3014 | 1.301 | 0.720 | 0.663 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 |
+| joint_T2400 | 0.2971 | 1.651 | 0.643 | 0.589 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 |
+| spatial_T2400 | 0.3750 | 0.468 | 0.335 | 0.328 | teacher10, teacher14, teacher7 | teacher10, teacher14, teacher7 | teacher10, teacher14, teacher7 |
+| spatial_random_T2400 | 0.3702 | 0.477 | 0.336 | 0.327 | teacher10, teacher14, teacher7 | teacher10, teacher14, teacher7 | teacher10, teacher14, teacher7 |
+| teacher10 | 0.2269 | 0.275 | 0.216 | 0.211 | — | — | — |
+| temporal_T2400 | 0.3345 | 0.473 | 0.512 | 0.614 | teacher10, teacher14 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 |
+| joint_random_T1600 | 0.4105 | 0.970 | 0.577 | 0.522 | teacher10, teacher14, teacher20, teacher7 | teacher10, teacher14, teacher20, teacher7 | teacher10, teacher14, teacher20, teacher7 |
+| temporal_T1600 | 0.4147 | 0.466 | 0.229 | 0.239 | teacher10, teacher14, teacher7 | teacher10, teacher7 | teacher10, teacher7 |
+| teacher7 | 0.3534 | 0.207 | 0.153 | 0.148 | — | — | — |
+| joint_T1600 | 0.4063 | 1.312 | 0.551 | 0.460 | teacher10, teacher14, teacher20, teacher7 | teacher10, teacher14, teacher20, teacher7 | teacher10, teacher14, teacher20, teacher7 |
+| spatial_T1600 | 0.4116 | 0.465 | 0.211 | 0.210 | teacher10, teacher14, teacher7 | teacher7 | teacher7 |
+| spatial_random_T1600 | 0.4125 | 0.465 | 0.212 | 0.210 | teacher10, teacher14, teacher7 | teacher7 | teacher7 |
+| uniform4 | 0.4126 | 0.455 | 0.195 | 0.190 | teacher10, teacher14, teacher7 | teacher7 | teacher7 |
+| teacher5 | 0.5131 | 0.162 | 0.110 | 0.107 | — | — | — |
+| uniform8 | 0.4828 | 0.445 | 0.116 | 0.105 | teacher10, teacher14, teacher7 | **none** | **none** |
+
+### Stage 3 arms
+
+| Arm | LPIPS | b=1 | b=8 | b=16 | dominated at b=1 | b=8 | b=16 |
+|---|---:|---:|---:|---:|---|---|---|
+| teacher20 | 0.0000 | 0.503 | 0.428 | 0.421 | — | — | — |
+| temporal_T3200 | 0.1965 | 0.493 | 0.636 | 0.631 | teacher14 | teacher14, teacher20 | teacher14, teacher20 |
+| joint_randomM_T3200 | 0.2676 | 1.236 | 0.756 | 0.683 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 |
+| teacher14 | 0.1395 | 0.365 | 0.300 | 0.294 | — | — | — |
+| jointM_T3200 | 0.1893 | 1.496 | 0.704 | 0.631 | teacher14, teacher20 | teacher14, teacher20 | teacher14, teacher20 |
+| temporal_T2400 | 0.3289 | 0.480 | 0.549 | 0.646 | teacher10, teacher14 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 |
+| teacher10 | 0.2296 | 0.277 | 0.215 | 0.211 | — | — | — |
+| joint_randomM_T2400 | 0.3716 | 1.302 | 0.681 | 0.585 | teacher10, teacher14, teacher20, teacher7 | teacher10, teacher14, teacher20, teacher7 | teacher10, teacher14, teacher20, teacher7 |
+| jointM_T2400 | 0.3380 | 2.027 | 0.642 | 0.537 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 | teacher10, teacher14, teacher20 |
+| temporal_T1600 | 0.4105 | 0.469 | 0.308 | 0.386 | teacher10, teacher14, teacher7 | teacher10, teacher14, teacher7 | teacher10, teacher14, teacher7 |
+| teacher7 | 0.3513 | 0.208 | 0.153 | 0.149 | — | — | — |
+| joint_randomM_T1600 | 0.4248 | 1.207 | 0.599 | 0.524 | teacher10, teacher14, teacher20, teacher7 | teacher10, teacher14, teacher20, teacher7 | teacher10, teacher14, teacher20, teacher7 |
+| jointM_T1600 | 0.4131 | 1.931 | 0.558 | 0.466 | teacher10, teacher14, teacher20, teacher7 | teacher10, teacher14, teacher20, teacher7 | teacher10, teacher14, teacher20, teacher7 |
+| teacher5 | 0.5134 | 0.163 | 0.111 | 0.107 | — | — | — |
+

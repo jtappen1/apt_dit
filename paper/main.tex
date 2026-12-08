@@ -1,0 +1,670 @@
+\documentclass{article}
+
+% Swap in the exact style file/year your Overleaf project uses; the draft shows the NeurIPS "Preprint." footer.
+\usepackage[preprint]{neurips_2024}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+
+\title{Spatio-Temporal Adaptive Patch Sizes for Efficient\\Diffusion Transformers}
+
+\author{%
+  Max Mercado \qquad Emily Gu \qquad John Tappen \\
+  Team CLIP that Chat \\
+  University of Pennsylvania \\
+  CIS 6220: Deep Learning at Scale
+}
+
+\begin{document}
+
+\maketitle
+
+% =====================================================================
+\begin{abstract}
+Diffusion transformers (DiTs) use the same patch size for every region at every denoising step, even though the detail a region
+needs varies across both space and time. We report a controlled, partly pre-registered study of whether adapting patch sizes along
+both axes improves the quality--compute tradeoff. One shared DiT-S/2 is adapted to patch sizes 2, 4, and 8 per $8{\times}8$ latent
+block and per step, using LoRA applied only to coarse tokens (so the fine path stays exact), a noise skip, and a fine-grid decoder,
+self-distilled from 50,000 teacher samples. On class-conditional ImageNet-256 we compare spatial, timestep-only, and joint schedules
+at matched executed FLOPs, with random-placement controls and the unmodified teacher run with fewer DDIM steps. The result is
+negative. Joint scheduling does not beat timestep-only patching, including in a pre-registered 10,000-seed test at aggressive
+budgets (0 of 4 budgets), and score-selected placement is no better than random. Fewer DDIM steps dominate every patch schedule:
+25 steps reach paired LPIPS 0.032 at 606 GFLOPs per image, against 0.276--0.328 for timestep-only and joint schedules at
+762--822 GFLOPs. A pre-registered oracle shows why: even perfect placement improves LPIPS by at most 0.011, because coarsening
+any block costs nearly the same. At 256\,px, token reduction also has no wall-clock headroom on an NVIDIA B200, whereas a trunk-only
+benchmark at half the tokens gives $1.61\times$ for PixArt-$\alpha$ at 1024\,px and $2.82\times$ for PixArt-$\Sigma$ at
+2048\,px. A study at 1024\,px is in progress.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+
+Diffusion transformers (DiTs)~\citep{peebles2023dit} are the backbone of many state-of-the-art image generators. They divide a
+latent image of size $H\times W$ into patches of width $p$, producing $N=HW/p^2$ tokens. Self-attention scales quadratically with
+$N$ and is applied at every denoising step, so reducing the number of tokens can lower sampling cost.
+
+Standard DiTs use the same patch size throughout sampling, although the detail needed varies across regions and steps. Early steps
+establish the overall layout, while later steps refine local detail. Within an image, a flat background may also need fewer tokens
+than a textured foreground object. Prior work adapts patch sizes along one of these axes. APT~\citep{choudhury2025apt} uses image
+entropy to assign larger patches to simpler regions in vision transformers, and DDiT~\citep{kim2026ddit} chooses one patch size per
+denoising step from changes along the latent trajectory. We combine the two by letting different regions use different patch sizes
+at each step. Doubling the patch width cuts a region's token count by four.
+
+We hypothesized that detail is uneven in both space and time, so adapting along both axes should improve the quality--compute
+tradeoff, and asked three questions:
+\begin{enumerate}
+  \item \textbf{Within-step adaptivity (H1).} At matched sampling FLOPs, does spatially mixed patching within a step beat
+  DDiT-style uniform-per-step patching?
+  \item \textbf{Joint adaptivity (H2).} Does a joint space-and-time schedule give a better quality--compute Pareto frontier than
+  spatial-only or timestep-only schedules?
+  \item \textbf{Selection signal (H3).} Which per-region score best predicts where fine patches matter, measured by a rank-based
+  \emph{allocation gap} between the score and the quality lost when coarsening?
+\end{enumerate}
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item \textbf{One shared mixed-patch model.} A DiT-S/2 that assigns a patch size in $\{2,4,8\}$ to each $8{\times}8$ latent
+  block at each step, in a single token sequence per image. LoRA acts only on coarse tokens, so the all-fine path reproduces the
+  teacher exactly. A noise skip and a fine-grid decoder, both found necessary by ablation, make coarse denoising work. Every
+  schedule runs on the same checkpoint.
+  \item \textbf{A matched comparison with strong baselines.} Spatial-only, timestep-only, and joint schedules are compared at
+  matched \emph{executed} FLOPs, against random-placement controls with identical token counts and against the unmodified teacher
+  with fewer DDIM steps. A pre-registered follow-up re-tests H1 at aggressive budgets on 10,000 fresh seeds.
+  \item \textbf{A bound on placement.} An allocation-gap analysis of four selection signals, single-block damage maps, and a
+  pre-registered oracle that places coarse patches using each image's \emph{measured} damage. The oracle bounds what any
+  selector could gain on this setup.
+  \item \textbf{Honest efficiency.} Measured latency on an NVIDIA B200 at two batch sizes and precisions, and a trunk-only
+  headroom benchmark at 256, 1024, and 2048\,px that shows where token reduction can pay off.
+\end{itemize}
+
+\paragraph{Findings.} The hypotheses are not supported on DiT-S/ImageNet-256. Joint scheduling lies on the same frontier as
+timestep-only patching, fixed spatial masks are worse, and score-selected placement matches random placement. Running the exact
+teacher with fewer DDIM steps beats every patch schedule. The oracle shows that this is not a selector problem: coarsening any
+block costs nearly the same, so placement has little to gain. Token reduction also buys no wall-clock time at 256 tokens. It does
+at 1024 and 2048\,px, which motivates our in-progress study at 1024\,px.
+
+% =====================================================================
+\section{Related Work}
+
+\paragraph{Adaptive tokenization in ViTs.} APT~\citep{choudhury2025apt} picks patch sizes from image entropy and targets
+recognition on clean inputs. FlexiViT~\citep{beyer2023flexivit} trains one ViT across patch sizes, and mixed-resolution tokenization
+assigns token sizes with a quadtree~\citep{ronen2023mixedres}. We build on these ideas but derive block scores from the noisy
+denoising trajectory or from an estimate of the clean latent.
+
+\paragraph{Patch size over denoising steps.} DDiT~\citep{kim2026ddit} sets one patch size per step from a trajectory score and
+reports up to $3.52\times$ and $3.2\times$ speedups on FLUX-1.Dev and Wan~2.1. FlexiDiT~\citep{anagnostidis2025flexidit} lets one
+pretrained DiT run with different patch sizes and spends less compute on some denoising steps. (It is distinct from the token
+sparsification method SparseDiT, discussed below.) PPFlow~\citep{li2026ppflow} uses larger image-wide patches at high noise and
+smaller ones at low noise, with shared transformer blocks and separate projections per patch size. Our temporal control belongs to
+this family: one patch size per step, driven by an image-wide score.
+
+\paragraph{Spatial and joint adaptive compute.} DyDiT~\citep{zhao2025dydit} adapts computation along both the timestep and the
+spatial dimension. DC-DiT~\citep{haridas2026dcdit} uses dynamic chunking for adaptive compute and elastic inference.
+Level-of-Token Diffusion (LoT)~\citep{nakayama2026lotd} assigns different spatial extents to tokens and recovers a full-grid
+prediction with an asymmetric flow parameterization and analytic recovery, using layouts derived from sources such as semantic masks
+and texture cues. DynaPatch~\citep{li2026dynapatch} applies content-aware dynamic patchification to video diffusion and reports
+$1.3$--$1.8\times$ acceleration. Concurrent with our work, MOSAIK~\citep{hami2026mosaik} uses nearly the same mechanism as ours:
+heterogeneous per-region patch layouts on a pixel-space DiT (PixelDiT), with a lightweight predictor that estimates, from
+intermediate denoising features, the fidelity loss of coarsening each region. On text-to-image benchmarks (GenEval, DPG-Bench) it
+reports 70\% fewer FLOPs and 83\% fewer tokens while matching the full model on GenEval. It is competitive with temporal patch
+scheduling and caching at moderate budgets and better under tight budgets.
+
+\paragraph{Pruning, reuse, and latent resolution.} SparseDiT~\citep{chang2024sparsedit} changes token density across layers and
+denoising stages. CoReDiT~\citep{li2026coredit} skips redundant tokens in attention and reconstructs their outputs from nearby
+retained tokens. RAS~\citep{liu2026ras} updates selected regions and reuses cached predictions elsewhere, and
+TeaCache~\citep{liu2025teacache} skips whole steps by reusing cached outputs. RALU~\citep{jeong2026ralu} starts on a low-resolution
+latent and upsamples selected regions before full-resolution refinement. These methods save compute at different points in the
+denoiser or sampler. We keep the latent grid fixed and change the spatial extent each input token covers.
+
+\paragraph{How we differ.} Our aim is a controlled measurement, not a new accelerator. (i) Spatial, temporal, and joint schedules
+run on \emph{one} checkpoint at matched executed FLOPs, with random-placement controls that keep the exact multiset of patch sizes.
+This isolates the value of within-step spatial variation and of the selection signal. (ii) Every schedule is compared with the
+unmodified teacher run with fewer DDIM steps, the simplest way to cut compute. (iii) A pre-registered oracle bounds how much any
+placement rule could gain. (iv) We report measured latency including all overheads, not only FLOPs, and measure where token
+reduction has wall-clock headroom. MOSAIK reports its largest gains at high resolution in pixel space and under tight budgets. Our
+results are at 256\,px in latent space and do not contradict it. We argue in Section~\ref{sec:discussion} that resolution is likely
+the deciding factor.
+
+% =====================================================================
+\section{Methods}
+\label{sec:methods}
+
+All adapted conditions use \emph{one} shared model and differ only in the patch-size schedule applied at sampling time.
+
+\subsection{Mixed-scale tokenization}
+\label{sec:tokenization}
+We start from a pretrained class-conditional DiT-S/2~\citep{peebles2023dit} (32.96M parameters) on the $32{\times}32{\times}4$
+VAE latent of ImageNet-256. The latent is partitioned into $B{=}16$ non-overlapping blocks of $8{\times}8$ latent cells. At
+denoising step $t$, block $b$ is tokenized with patch size $p_{b,t}\in\{2,4,8\}$, contributing $16$, $4$, or $1$ tokens, so
+\begin{equation}
+N_t=\sum_{b=1}^{16}\left(\frac{8}{p_{b,t}}\right)^2 \in [16, 256].
+\label{eq:tokens}
+\end{equation}
+All tokens of an image form one sequence. Images with different $N_t$ in a batch are padded and masked in attention. Each patch size
+has its own input embedding and output de-embedding. Patch size 2 reuses the frozen pretrained layers. The $p{=}4$ and $p{=}8$
+embeddings are initialized as the pretrained embedding applied to the average-pooled patch, and their de-embeddings as a
+nearest-neighbour upsampling of the pretrained $2{\times}2$ head. Coarse tokens receive a learned patch-size embedding. Because DiT
+uses fixed 2D sin-cos positions, we evaluate them exactly at each coarse patch's centre rather than interpolating.
+
+\subsection{Adapting the pretrained model}
+\label{sec:adaptation}
+We add rank-32 LoRA~\citep{hu2022lora} to the attention (\texttt{qkv}, \texttt{proj}) and MLP (\texttt{fc1}, \texttt{fc2})
+linears of all 12 blocks, and apply the low-rank update \emph{only to coarse tokens}. Fine tokens therefore pass through unmodified
+weights, and an all-fine layout reproduces the frozen teacher bit for bit.
+
+Two further components, applied only in coarse regions, proved necessary (Table~\ref{tab:ablation}):
+\begin{itemize}
+  \item \textbf{Noise skip.} At high noise the target is close to the input ($\epsilon\approx x_t$), and a coarse token cannot pass
+  per-pixel noise back through the pretrained trunk. Coarse regions therefore predict
+  \begin{equation}
+  \hat\epsilon=\sqrt{1-\bar\alpha_t}\,x_t+\sqrt{\bar\alpha_t}\,h,
+  \label{eq:skip}
+  \end{equation}
+  where $h$ is the coarse head's output.
+  \item \textbf{Fine-grid decoder.} A small convolutional decoder ($1{\times}1$, $3{\times}3$, $1{\times}1$ convolutions,
+  conditioned on $(t,y)$, zero-initialized) reads, for every $2{\times}2$ cell, the coarse trunk feature covering it and the frozen
+  \emph{fine} patch embedding of $x_t$. It adds a per-cell correction to $h$, restoring detail the coarse token cannot carry.
+\end{itemize}
+The base DiT and VAE stay frozen. In total, 3.29M parameters are trained. As a pre-specified fallback, we also trained a full
+fine-tune of the trunk (Section~\ref{sec:training-results}).
+
+\subsection{Self-distillation}
+\label{sec:distillation}
+The adapted model $\epsilon_{\theta_L}$ is trained to match the frozen teacher $\epsilon_{\theta_T}$ on the same latent:
+\begin{equation}
+\mathcal{L}=\big\|\epsilon_{\theta_L}(x_t,t,y;\,\mathbf{p})-\epsilon_{\theta_T}(x_t,t,y)\big\|_2^2
++0.1\,\big\|\Sigma_{\theta_L}-\Sigma_{\theta_T}\big\|_2^2,
+\label{eq:loss}
+\end{equation}
+where $\mathbf{p}$ is the patch layout and $\Sigma$ the learned-variance channels. No external images are used. The teacher generates
+50,000 CFG-4 samples with classes drawn uniformly from all 1,000 classes, and stores 5,000 complete 50-step DDIM trajectories.
+Each batch of 256 is half real trajectory states and half final samples re-noised at uniform $t\in[0,999]$. 10\% of labels are
+replaced by the null class, so the unconditional CFG branch is also distilled. Layouts are drawn per image: uniform $p{=}4$ (15\%)
+or $p{=}8$ (15\%); spatially smooth random fields over $\{2,4,8\}$; and, for trajectory states, the exact masks the inference
+scheduler produces (Eq.~\ref{eq:schedule}) at random thresholds, so the model trains on the layouts it will see at inference. We
+train for 60 minutes (12,585 steps) on one B200 with AdamW (learning rate $3{\times}10^{-4}$, cosine decay) in bf16.
+
+\subsection{Selection signal and schedules}
+\label{sec:schedules}
+Following DDiT~\citep{kim2026ddit}, the signal is the third-order finite difference of the latent trajectory,
+$\Delta^3 z_t=z_t-3z_{t-1}+3z_{t-2}-z_{t-3}$, but computed per block. For a candidate size $p$, we take the spatial standard deviation
+of $\Delta^3 z_t$ in each $p{\times}p$ window, average it over channels, and take the 75th percentile over the block's windows to get
+$s^{(p)}_{b,t}$. The scheduler picks the coarsest size whose score is below a threshold:
+\begin{equation}
+p_{b,t}=\max\{p\in\{2,4,8\}: s^{(p)}_{b,t}<\tau\}\quad(\text{default }2).
+\label{eq:schedule}
+\end{equation}
+$\Delta^3$ needs four latents, so the first three steps always run at $p{=}2$. Table~\ref{tab:arms} defines the compared
+conditions. We calibrate $\tau$ separately for the temporal and joint schedules to hit target budgets of about 200, 150, and 100
+mean tokens per step.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Compared conditions. All adapted conditions run the same checkpoint.}
+\label{tab:arms}
+\begin{tabular}{p{3.0cm}p{9.6cm}}
+\toprule
+Condition & Definition \\
+\midrule
+Teacher, $S$ steps & Frozen DiT-S/2, DDIM with $S\in\{50,40,33,25,20,15,10\}$ (fewer-steps baseline). \\
+Uniform $p$ & All blocks at $p\in\{4,8\}$ after warm-up. \\
+Fixed switch & $p{=}4$ for the first $k\in\{10,20,30\}$ scheduled steps, then $p{=}2$. \\
+Temporal (DDiT-style) & One $p$ per step for the whole image: Eq.~\ref{eq:schedule} on the image-mean score. \\
+Spatial (fixed) & Blocks ranked by their first-scheduled-step score and coarsened in rank order ($p{=}4$, then $p{=}8$) up to the
+token budget; the mask is then held fixed (causal). \\
+Joint (ours) & Eq.~\ref{eq:schedule} per block, per step. \\
+Spatial / joint random & The same per-image (and per-step) multiset of patch sizes placed on random blocks. Isolates the value of
+the selection signal. Joint-random scores its own trajectory, so its realized tokens can differ slightly from joint's. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Allocation gap}
+\label{sec:gap}
+To evaluate a signal independently of the schedule, we force a single block to $p$ for all scheduled steps (all others fine) and
+record the LPIPS increase against the teacher's image. Repeating this for all 16 blocks gives a per-image damage map. The allocation
+gap is $(1-\rho_S)/2$, where $\rho_S$ is the per-image Spearman correlation between a signal and the damage map, averaged over
+images: 0 means a perfect ranking and 0.5 is uninformative. We compare $\Delta^3$ ($s^{(4)}$, $s^{(8)}$), APT-style histogram
+entropy of the predicted clean latent $\hat x_0$, clean-latent variation, and random scores, each averaged over the teacher's
+scheduled steps.
+
+% =====================================================================
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Setup}
+\textbf{Sampling.} Official DiT semantics throughout: 50-step deterministic DDIM~\citep{song2021ddim} ($\eta{=}0$) and CFG
+scale 4~\citep{ho2022cfg} applied to the first three $\epsilon$ channels, with both CFG branches sharing the latent and layout. We use
+the EMA VAE (\texttt{sd-vae-ft-ema}).
+
+\textbf{Evaluation data.} Every evaluation uses fresh seeds disjoint from all training data and from all earlier development runs.
+Seeds and class labels are shared across conditions.
+
+\textbf{Metrics.} FID~\citep{heusel2017fid} against the ADM ImageNet-256 reference batch~\citep{dhariwal2021adm}, using the
+pytorch-fid Inception network. FID against the 50-step teacher's own samples on the same seeds and classes (``FID vs teacher'',
+FID-T). Paired LPIPS~\citep{zhang2018lpips} against the same-seed teacher image, with 95\% paired-bootstrap confidence intervals.
+
+\textbf{Compute.} Executed FLOPs per image come from \texttt{torch.utils.flop\_counter} and include both CFG branches, every
+embedding and head, the decoder, LoRA, and attention. They exclude cross-image padding. The selector adds about 0.1\,MFLOP per step
+and is negligible.
+
+\textbf{Latency.} Measured with CUDA synchronization over the full 50-step sampling loop, including the selector but excluding VAE
+decoding, on one NVIDIA B200 in FP32 and bf16, at batch 1 and batch 256.
+
+\textbf{Pre-registration.} H1--H3 and the main sweep were specified in the project proposal. After the main sweep, three follow-ups
+were pre-registered in writing before any of them ran, with fixed seeds, budgets, metrics, and decision rules: aggressive budgets
+(A, Section~\ref{sec:aggressive}), oracle placement (B, Section~\ref{sec:oracle}), and compute headroom (Stage~0,
+Section~\ref{sec:efficiency}). We report all outcomes. Analyses outside those rules are labelled exploratory.
+
+\subsection{Training the shared model}
+\label{sec:training-results}
+Table~\ref{tab:ablation} shows why the noise skip and the decoder are needed. Without the skip, held-out all-coarse $\epsilon$-MSE
+stays near the variance of the target, and full fine-tuning does not change this (0.63 for $p{=}4$ after 1.5k steps). With the skip
+but no decoder, generated images keep heavy residual noise. The final model reaches held-out $\epsilon$-MSE 0.024 for all-$p{=}4$,
+0.030 for all-$p{=}8$, and 0.020 on mixed layouts. The full fine-tune reaches the same loss (0.023/0.031) but no longer reproduces
+the teacher on the fine path: LPIPS 0.255 at about 255 tokens, against 0.017 for LoRA. We therefore evaluate the LoRA model.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Held-out teacher $\epsilon$-MSE of the shared LoRA model with all blocks coarse, and preview LPIPS on 16 images.
+Rows 1--3 are compared at 1,000 training steps.}
+\label{tab:ablation}
+\begin{tabular}{lcccc}
+\toprule
+Variant & MSE $p{=}4$ & MSE $p{=}8$ & LPIPS $p{=}4$ & LPIPS $p{=}8$ \\
+\midrule
+No noise skip (1k steps) & 0.589 & 0.800 & -- & -- \\
++ noise skip (1k) & 0.077 & 0.092 & 0.82$^\dagger$ & 0.84$^\dagger$ \\
++ fine-grid decoder (1k) & 0.038 & 0.046 & 0.54$^\ddagger$ & 0.62$^\ddagger$ \\
+Final (12.6k steps) & 0.024 & 0.030 & 0.42 & 0.51 \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize $^\dagger$at 2k steps; $^\ddagger$at 1.5k steps.}
+\end{table}
+
+\subsection{Main result: quality vs.\ compute (H1, H2)}
+\label{sec:main-results}
+Table~\ref{tab:main} and Figure~\ref{fig:pareto} summarize the sweep (5,000 images per condition).
+
+\textbf{Fewer DDIM steps Pareto-dominate every patch schedule.} The 10-step teacher (242 GFLOPs) is closer to the 50-step teacher
+than every adapted condition except the mildest ones, which cost 1,037--1,146 GFLOPs, at least $4.3\times$ more. At 606 GFLOPs,
+25 DDIM steps reach LPIPS 0.032, against 0.276--0.328 for the temporal and joint schedules at 762--822 GFLOPs.
+
+\textbf{H1 is not supported.} Spatial variation within a step does not beat uniform-per-step patching at matched compute. A fixed
+spatial mask is far worse than temporal: at about 155 tokens, FID vs teacher is 38.3 against 10.0 for temporal at 166 tokens. Joint
+and temporal lie on essentially the same curve (Table~\ref{tab:contrasts}). Joint is worse at about 228 tokens (LPIPS $+0.012$
+[$+0.009$, $+0.015$]) and slightly better at about 100 tokens ($-0.008$ [$-0.010$, $-0.007$]).
+
+\textbf{H2 is not supported.} The joint schedule does not give a better frontier than temporal-only. It improves on spatial-only
+because it contains the temporal component.
+
+\textbf{The selector adds nothing end to end.} Score-selected placement is no better than random placement with the same token
+counts. Every spatial-vs-random interval contains 0, and joint-random matches or slightly beats joint.
+
+\textbf{Masks do not lock in.} Joint masks change 8--23\% of blocks per step, so the self-reinforcing selection raised in review
+does not occur.
+
+\textbf{FID vs ImageNet at CFG 4 cannot define matched quality.} Several adapted conditions score \emph{below} the teacher against
+ImageNet (18.1 vs 19.6) while being far from it (FID vs teacher about 10, LPIPS about 0.3). The teacher's seed-to-seed FID spread
+(0.05) is therefore not a usable matching tolerance, and we rely on FID vs teacher and paired LPIPS.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Quality vs.\ executed compute (5,000 fresh seeds per condition; LPIPS on 1,000 paired seeds). Lower is better for all
+quality columns.}
+\label{tab:main}
+\begin{tabular}{lrrrrr}
+\toprule
+Condition & Tokens/step & GFLOPs/img & FID-T & FID (IN) & LPIPS \\
+\midrule
+Teacher, 50 steps & 256 & 1211 & 0.00 & 19.57 & 0 \\
+Teacher, 25 steps & 256 & 606 & 1.65 & 19.89 & 0.032 \\
+Teacher, 15 steps & 256 & 363 & 4.26 & 20.56 & 0.097 \\
+Teacher, 10 steps & 256 & 242 & 8.38 & 22.29 & 0.187 \\
+\midrule
+Temporal & 228 & 1140 & 3.32 & 18.80 & 0.082 \\
+Joint & 226 & 1130 & 3.67 & 18.82 & 0.094 \\
+Joint random & 228 & 1146 & 3.41 & 18.79 & 0.086 \\
+Spatial (fixed) & 200 & 1037 & 15.10 & 21.82 & 0.273 \\
+\midrule
+Temporal & 166 & 822 & 9.95 & 18.08 & 0.276 \\
+Joint & 151 & 762 & 10.62 & 18.07 & 0.328 \\
+Joint random & 155 & 785 & 10.74 & 18.23 & 0.310 \\
+Spatial (fixed) & 155 & 795 & 38.30 & 38.14 & 0.355 \\
+\midrule
+Temporal & 99 & 510 & 33.44 & 32.59 & 0.437 \\
+Joint & 101 & 525 & 31.47 & 31.16 & 0.429 \\
+Joint random & 101 & 526 & 32.76 & 32.14 & 0.430 \\
+Spatial (fixed) & 98 & 505 & 94.21 & 86.23 & 0.428 \\
+\midrule
+Fixed switch, $k{=}10$ & 218 & 1037 & 4.80 & 18.44 & 0.151 \\
+Fixed switch, $k{=}20$ & 179 & 863 & 7.64 & 17.79 & 0.275 \\
+Fixed switch, $k{=}30$ & 141 & 688 & 13.05 & 19.49 & 0.353 \\
+Uniform $p{=}4$ & 76 & 392 & 125.1 & 114.6 & 0.449 \\
+Uniform $p{=}8$ & 30 & 172 & 177.0 & 165.7 & 0.529 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{pareto.png}
+\caption{Quality vs.\ executed GFLOPs per image. Left: FID-5K vs ImageNet. Middle: FID-5K vs the 50-step teacher's samples.
+Right: paired LPIPS vs teacher (95\% CI). Black: the teacher with fewer DDIM steps.}
+\label{fig:pareto}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Paired LPIPS differences on the same 1,000 seeds (95\% bootstrap CI). Negative means the first condition is closer to the
+teacher.}
+\label{tab:contrasts}
+\begin{tabular}{lrrr}
+\toprule
+Contrast & $\sim$200--228 tok & $\sim$150--166 tok & $\sim$100 tok \\
+\midrule
+Joint $-$ temporal & $+0.012$ [$+0.009$, $+0.015$] & $+0.052$ [$+0.045$, $+0.060$]$^*$ & $-0.008$ [$-0.010$, $-0.007$] \\
+Spatial $-$ spatial random & $-0.003$ [$-0.008$, $+0.002$] & $+0.000$ [$-0.004$, $+0.005$] & $+0.001$ [$-0.002$, $+0.004$] \\
+Joint $-$ joint random & $+0.008$ [$+0.005$, $+0.011$] & $+0.018$ [$+0.014$, $+0.022$] & $-0.001$ [$-0.002$, $-0.001$] \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize $^*$Joint used fewer tokens here (151 vs 166); compare via Figure~\ref{fig:pareto}.}
+\end{table}
+
+\subsection{Selection signals (H3)}
+\label{sec:gap-results}
+Table~\ref{tab:gap} reports the allocation gap on 256 images. Every signal ranks blocks better than random, but weakly
+($\rho_S\approx0.23$--$0.31$). The training-free $\Delta^3$ score is no better than simple clean-latent variation. The damage maps
+also explain the null placement result. Coarsening a single block to $p{=}8$ costs 0.151 LPIPS on average, while the mean
+within-image standard deviation across blocks is only 0.065. No block is close to free to coarsen, so there is little for placement
+to exploit. Because this single-block diagnostic could miss interactions between blocks, follow-up B tests placement directly.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Allocation gap: per-image Spearman correlation between signal and single-block coarsening damage (256 images; 95\% CI).}
+\label{tab:gap}
+\begin{tabular}{lrrrr}
+\toprule
+Signal & $\rho_S$ ($p{=}8$) & Gap ($p{=}8$) & $\rho_S$ ($p{=}4$) & Gap ($p{=}4$) \\
+\midrule
+$\Delta^3$, $s^{(8)}$ & 0.311 [0.275, 0.346] & 0.344 & 0.242 [0.201, 0.280] & 0.379 \\
+$\Delta^3$, $s^{(4)}$ & 0.268 [0.232, 0.303] & 0.366 & 0.232 [0.194, 0.267] & 0.384 \\
+$\hat x_0$ entropy & 0.281 [0.245, 0.318] & 0.359 & 0.239 [0.197, 0.278] & 0.381 \\
+Clean-latent variation & 0.313 [0.273, 0.351] & 0.344 & 0.293 [0.254, 0.332] & 0.353 \\
+Random & $-0.015$ [$-0.049$, 0.020] & 0.507 & $-0.008$ [$-0.040$, 0.022] & 0.504 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Oracle placement (pre-registered follow-up B)}
+\label{sec:oracle}
+If a better selector could rescue spatial adaptivity, perfect placement should show it. On 2,000 fresh images we measured each
+image's full 16-block $p{=}8$ damage map and used it as the placement priority (an oracle, not a causal method). Oracle and random
+arms share the per-image, per-step multiset of patch sizes, so only placement differs. The pre-registered gate was: build a learned
+damage predictor (stage B2) only if some oracle arm beats its random arm with a paired LPIPS CI upper bound below $-0.01$.
+
+\textbf{Outcome: no-go} (Table~\ref{tab:oracle}). The best case, spatial oracle at 100 tokens, improves LPIPS by 0.0108 with CI
+upper bound $-0.0088$. For the joint schedule the oracle gains at most 0.0041. This is about 2.5\% of the roughly 0.42 gap to the
+teacher. Per the stop rule, the learned selector was not built. The bottleneck is not the weak selector: placement itself has
+little headroom here.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Pre-registered oracle placement (follow-up B; 2,000 fresh images, LPIPS vs 50-step teacher, 95\% paired bootstrap CI).}
+\label{tab:oracle}
+\begin{tabular}{lrrr}
+\toprule
+Contrast & Tokens (100 / 70 target) & $\Delta$LPIPS, 100 tok & $\Delta$LPIPS, 70 tok \\
+\midrule
+Spatial oracle $-$ spatial random & 98.1 / 69.9 & $-0.0108$ [$-0.0129$, $-0.0088$] & $-0.0099$ [$-0.0118$, $-0.0080$] \\
+Joint oracle $-$ joint random & 101.2 / 71.5 & $-0.0041$ [$-0.0047$, $-0.0036$] & $-0.0009$ [$-0.0013$, $-0.0006$] \\
+Joint ($\Delta^3$) $-$ joint random & 101.1 / 71.4 & $-0.0010$ [$-0.0016$, $-0.0005$] & $+0.0011$ [$+0.0008$, $+0.0014$] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Aggressive budgets (pre-registered follow-up A)}
+\label{sec:aggressive}
+In the main sweep, joint edged out temporal only at the smallest budget. We therefore pre-registered a narrowed H1: joint beats
+temporal at aggressive budgets. The follow-up uses 10,000 fresh seeds per arm at target budgets of 130, 110, 90, 70, and 50 tokens
+per step, with thresholds calibrated at 30 log-spaced values on 256 separate seeds. Joint ``wins'' at a budget iff (i) the paired
+LPIPS CI upper bound is below zero, (ii) its FID vs teacher (FID-10K) is lower, and (iii) it uses at most two more mean tokens.
+Narrowed H1 holds iff joint wins at $\ge3$ of the four budgets $\{110,90,70,50\}$.
+
+\textbf{Outcome: not supported, 0 of 4} (Table~\ref{tab:aggr}). At 110 tokens joint improves LPIPS by 0.0083 but worsens FID vs
+teacher from 17.58 to 18.45. At 90, 70, and 50 tokens it is worse on LPIPS. The secondary test, joint vs joint-random, wins at 1 of
+4 budgets. Exploratory: joint also wins at 130 tokens, which was evaluated but lies outside the pre-registered decision set.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Pre-registered joint vs temporal comparison on 10,000 paired seeds (follow-up A). Differences are joint minus temporal.
+A win needs lower FID-T, a paired LPIPS CI entirely below zero, and at most two extra mean tokens. 130 is outside the decision set.}
+\label{tab:aggr}
+\begin{tabular}{lrrrc}
+\toprule
+Target & Tokens (joint / temp.) & $\Delta$FID-T & $\Delta$LPIPS [95\% CI] & Win \\
+\midrule
+130 & 131.9 / 131.2 & $-0.14$ & $-0.0065$ [$-0.0072$, $-0.0058$] & (yes) \\
+110 & 111.3 / 111.1 & $+0.87$ & $-0.0083$ [$-0.0089$, $-0.0078$] & no \\
+90 & 90.7 / 90.5 & $-0.13$ & $+0.0015$ [$+0.0010$, $+0.0019$] & no \\
+70 & 71.0 / 71.0 & $+0.81$ & $+0.0019$ [$+0.0015$, $+0.0022$] & no \\
+50 & 50.0 / 50.4 & $+1.77$ & $+0.0007$ [$+0.0004$, $+0.0009$] & no \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Measured efficiency and compute headroom}
+\label{sec:efficiency}
+\textbf{256\,px latency.} Table~\ref{tab:latency} reports measured sampling speed. At batch 1, every adapted condition is slower
+than the teacher (0.56--0.93$\times$). Sampling is overhead-bound at this scale: one mixed CFG forward takes about 6.3\,ms at any
+token count, against 3.5\,ms for the teacher's 256-token forward. The extra cost comes from embedding at all patch sizes, padding and
+masking, and the decoder. At batch 256 in FP32, token reduction does buy real speed: $5.76\times$ for uniform $p{=}8$ and
+1.43--2.02$\times$ for the 100-token schedules, but only where quality is poor. In bf16 the variable-length arms run near teacher
+throughput or slower. The 25-step teacher is $2.0\times$ faster at LPIPS 0.032.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Measured 50-step sampling speed relative to the 50-step teacher (NVIDIA B200, including the selector, excluding VAE decoding).}
+\label{tab:latency}
+\begin{tabular}{lrrr}
+\toprule
+Condition & FP32, batch 1 & FP32, batch 256 & bf16, batch 256 \\
+\midrule
+Teacher, 25 steps & 1.99$\times$ & 2.00$\times$ & 2.00$\times$ \\
+Uniform $p{=}4$ / $p{=}8$ & 0.60 / 0.60$\times$ & 2.65 / 5.76$\times$ & 1.36 / 2.67$\times$ \\
+Temporal, 228 / 166 / 99 tok & 0.83 / 0.68 / 0.65$\times$ & 0.91 / 0.89 / 1.68$\times$ & 0.99 / 0.99 / 0.99$\times$ \\
+Joint, 226 / 151 / 101 tok & 0.78 / 0.68 / 0.63$\times$ & 0.90 / 0.91 / 1.43$\times$ & 0.99 / 0.99 / 0.86$\times$ \\
+Spatial, 200 / 155 / 98 tok & 0.57 / 0.57 / 0.56$\times$ & 1.03 / 1.33 / 2.02$\times$ & 0.57 / 0.72 / 1.07$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Compute headroom (pre-registered Stage~0).} To check whether 256\,px is simply the wrong regime, we timed the real
+transformer trunks (all blocks, bf16, CFG) at reduced token counts for DiT-S/2 at 256\,px, PixArt-$\alpha$~\citep{chen2024pixartalpha}
+at 1024\,px, and PixArt-$\Sigma$~\citep{chen2024pixartsigma} at 2048\,px (Table~\ref{tab:stage0}). This is an upper bound: it
+excludes embeddings, heads, selector, and decoder, and no model is trained. The pre-registered gate for building a 1024\,px study
+was a trunk speedup of at least $1.5\times$ at 50\% tokens for PixArt-$\alpha$ with one image. \textbf{Outcome: passed}
+($1.61\times$). DiT-S/2 trunk time is flat at 3.82--3.90\,ms across every token fraction and batch size tested, so token reduction
+cannot buy wall-clock time there. At 1024 and 2048\,px attention is 34\% and 67\% of trunk FLOPs, and the speedups are real.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Stage 0: trunk-only speedup from token reduction (B200, bf16, CFG). Attention share is at full tokens.}
+\label{tab:stage0}
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & & & \multicolumn{3}{c}{1 image, token fraction} & \multicolumn{2}{c}{4 images} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-8}
+Model & Tokens & Attn. share & 75\% & 50\% & 25\% & 50\% & 25\% \\
+\midrule
+DiT-S/2, 256\,px & 256 & 10\% & 0.98$\times$ & 0.99$\times$ & 0.99$\times$ & 1.00$\times$ & 1.01$\times$ \\
+PixArt-$\alpha$, 1024\,px & 4096 & 34\% & 1.37$\times$ & 1.61$\times$ & 1.57$\times$ & 2.36$\times$ & 4.76$\times$ \\
+PixArt-$\Sigma$, 2048\,px & 16384 & 67\% & 1.54$\times$ & 2.82$\times$ & 6.84$\times$ & 2.82$\times$ & 6.89$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Following the gate, we are now building the mixed-patch PixArt-$\alpha$ model at 1024\,px under the same matched protocol,
+including the fewer-steps baseline. That study is in progress and we report no results from it here.
+
+\subsection{Frozen DiT-XL/2 pilot at 512\,px}
+\label{sec:xl}
+As an inference-only check at a larger scale, the native DiT-XL/2 512\,px checkpoint (frozen weights, native positional grid)
+coarsened the two lowest-scoring $8{\times}8$ regions on calls 21--38 of a 50-step trajectory. This reduces mean tokens only from
+1024 to 1015.4 ($p{=}4$) or 1013.2 ($p{=}8$). A 16-pair pilot preceded the 64-pair evaluation. In a matched rerun on the same 64
+pairs (bf16 denoising, FP32 VAE, B200 MIG slice), median end-to-end time including VAE decoding was 1.504\,s for full DDIM, 1.452\,s
+for $p{=}4$, and 1.443\,s for $p{=}8$. LPIPS to full DDIM rose from 0.0460 at $p{=}4$ to 0.0906 at $p{=}8$ for an additional 9\,ms of
+savings. The pilot touches under 1\% of tokens, so it says little about the tradeoff at useful compression. FID and human ratings
+were not collected. Figure~\ref{fig:xl} shows paired outputs.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{adaptive_512_patch_sizes_samples.png}
+\caption{Frozen DiT-XL/2 at native 512\,px. Rows show full-detail DDIM, adaptive $p{=}4$, and adaptive $p{=}8$ on the same
+seed/class pairs (inference only).}
+\label{fig:xl}
+\end{figure}
+
+\textbf{Reproducibility.} The main evaluation uses seeds from 400,000, follow-up A from 800,000 (calibration from 510,000), and
+follow-up B from 950,000. Code is in the \texttt{mixed*} modules of our repository; result files are listed in
+Appendix~\ref{app:records}.
+
+% =====================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Why spatio-temporal patching did not work here.}
+\begin{itemize}
+  \item \textbf{The cost of coarsening is near-uniform across blocks.} Spatial adaptivity pays off only if some regions are much
+  cheaper to coarsen than others. At 256\,px they are not: single-block damage averages 0.151 LPIPS with a within-image spread of
+  only 0.065, the best signal reaches $\rho_S\approx0.31$, and even the oracle gains at most 0.011 LPIPS. Better selectors cannot
+  recover headroom that is not there.
+  \item \textbf{Time matters more than space, and temporal scheduling already captures it.} Fidelity is governed mainly by
+  \emph{how much of the trajectory} runs coarse: the fixed $p{=}4\!\to\!2$ switch degrades from LPIPS 0.151 to 0.275 to 0.353 as
+  the coarse phase grows from 10 to 30 steps. The temporal schedule already adapts along this axis. Joint adds only within-step
+  variation, which matches temporal, and the fixed spatial mask, which cannot adapt over time, is clearly worst at mild budgets.
+  \item \textbf{An exact network with fewer steps beats an approximate network.} Every coarse step replaces the teacher's
+  prediction with an approximation (all-coarse $\epsilon$-MSE 0.024--0.030 after distillation), and these errors accumulate along
+  the trajectory. Fewer DDIM steps keep the exact denoiser and lose little: 25 steps cost LPIPS 0.032. At this scale, removing
+  whole steps is a better use of a compute budget than approximating every step.
+  \item \textbf{256 tokens is an overhead regime.} With 256 tokens and attention about 10\% of trunk FLOPs, the B200 is
+  underutilized: trunk time does not change with token count, and the extra embeddings, padding, and decoder make each mixed
+  forward slower than the teacher's. FLOP savings therefore do not become latency savings except at large batch, and even there
+  only where quality is poor.
+\end{itemize}
+None of these points rules out spatial adaptivity in general. Stage~0 shows real headroom at 1024--2048\,px. MOSAIK reports its
+gains at higher resolution in pixel space under tight budgets, where per-region costs may be less uniform than in a $32{\times}32$
+latent.
+
+\paragraph{Limitations.}
+\begin{itemize}
+  \item \textit{Scale.} The controlled study uses DiT-S/2 (32.96M parameters) at ImageNet-256. The PixArt measurements cover the
+  transformer trunk only, and the frozen DiT-XL/2 test (Section~\ref{sec:xl}) is a small inference-only pilot.
+  \item \textit{One adapter.} All conclusions hold for one shared LoRA model trained for one hour. A stronger adapter could move
+  every adapted point on the frontier. The oracle bound is measured with this adapter, so it bounds placement for this model, not
+  for all models.
+  \item \textit{Implementation.} Mixed sequences use padding and masking without variable-length attention kernels. The latency
+  we report is that of our implementation; a fused implementation could reduce the overhead at batch 1.
+  \item \textit{Quality metrics.} Paired LPIPS measures fidelity to same-seed teacher images. FID measures a distributional
+  difference and can disagree with paired fidelity. The study uses one CFG setting and no human quality assessment.
+  \item \textit{Evaluation splits.} The main sweep and every follow-up use fresh, disjoint seeds. The development experiments in
+  Appendix~\ref{app:history} reused inspected examples and should be read as development results only.
+\end{itemize}
+
+\paragraph{Future work.} (i) The 1024\,px PixArt-$\alpha$ study now in progress, which repeats the matched protocol (including the
+fewer-steps baseline) where Stage~0 shows wall-clock headroom. Its first question should be the oracle bound, before any selector
+is built. (ii) Caching-based skipping~\citep{liu2025teacache,liu2026ras}, which removes whole computations instead of approximating
+them and fits our finding that the exact network with less work beats an approximate one. (iii) Learned selectors at high
+resolution, in the spirit of MOSAIK, if the oracle shows placement headroom there. (iv) A direct comparison with LoT or PPFlow
+would need a common backbone, reference distribution, and timing protocol.
+
+% =====================================================================
+\section{Conclusion}
+We tested whether adapting patch sizes across space and time improves the quality--compute tradeoff of a diffusion transformer,
+using one shared DiT-S/2 checkpoint, matched executed FLOPs, random-placement controls, and pre-registered follow-ups. At 256\,px it
+does not: joint scheduling matches timestep-only patching, placement has little headroom even for an oracle, and running the exact
+teacher with fewer DDIM steps beats every patch schedule in both fidelity and measured speed. Token reduction does have real
+wall-clock headroom at 1024--2048\,px, and we are testing spatio-temporal patching there next.
+
+{\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+% =====================================================================
+\appendix
+
+\section{Development history}
+\label{app:history}
+The shared model of Section~\ref{sec:methods} followed several attempts to make coarse denoising work. These trials used a smaller
+teacher cache (128 training and 32 validation trajectories, ten states each, 128 classes), earlier hardware, and repeatedly
+inspected development images, so their numbers are comparable only within each trial. We summarize what each one taught us.
+
+\begin{itemize}
+  \item \textbf{Frozen resizing.} Average-pooling a coarse patch into the frozen $2{\times}2$ embedding and repeating the output on
+  the fine grid gave LPIPS 0.8905 (global), 0.8988 (random spatial), and 0.8798 (score-selected spatial) on 32 pairs: all badly
+  distorted. A 738,048-parameter APT-style detail branch trained for 1,000 updates lowered held-out loss from 0.8030 to 0.6506, but
+  images stayed distorted. In that setting score-selected placement beat random by 0.0167 LPIPS (CI [$-0.0192$, $-0.0142$]).
+  \item \textbf{The repeated-output floor.} Projecting the teacher's output onto what a repeated coarse head can express left noise
+  MSE 0.325, against 0.342 for the trained model: the head, not the adapter, was the bottleneck. A dense decoder that predicts every
+  fine cell from coarse features and the fine input embedding cut MSE from 0.338 to 0.047 and LPIPS from 0.878 to 0.714. This
+  became the fine-grid decoder.
+  \item \textbf{Student-state distillation and LoRA.} Training the 485,792-parameter decoder on student rollouts improved LPIPS from
+  0.7136 to 0.6753. Adding rank-16 attention LoRA (928,160 parameters) lowered held-out MSE to 0.0165 but not LPIPS (0.6797), an
+  early sign that one-step error and rollout fidelity can disagree. Coarsening only four blocks with a dedicated decoder reached
+  LPIPS 0.3860 at 211.8 mean tokens, still visibly distorted.
+  \item \textbf{Global DDiT-style patch-4 and recovery.} An audit of a global $p{=}4$ prototype found that the coarse head bypassed
+  the final LayerNorm and timestep/class modulation and that the two CFG branches could receive different latents. After the fix,
+  previews were still unrecognizable (held-out $\epsilon$-MSE 0.6549). At noise indices 800--999, predicting $\epsilon$ directly
+  from $x_t$ gave MSE $7.76\times10^{-6}$ against 0.7924 for the student. The model failed to pass through an easy high-noise
+  component, which motivated the noise skip (Table~\ref{tab:recovery}). Continuing the skip model to 23,200 updates improved LPIPS
+  only from 0.7766 to 0.7385.
+\end{itemize}
+The final design addresses each failure: coarse-only LoRA (exact fine path), the noise skip, the dense decoder, all-class teacher
+coverage, and training on the scheduler's own layouts.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Matched recovery controls for the global $p{=}4$ prototype (320 held-out noise/class pairs; LPIPS on 16 development
+rollouts). None produced reliably recognizable images.}
+\label{tab:recovery}
+\begin{tabular}{lrrrr}
+\toprule
+Arm & $\epsilon$-MSE & Guided MSE & Next-state MSE & LPIPS \\
+\midrule
+A: corrected, all channels & 0.2661 & 0.3011 & 0.005910 & 0.8739 \\
+B: corrected, $\epsilon$ only & 0.2334 & 0.2700 & 0.005246 & 0.8819 \\
+C: noise skip and $v$ target & 0.0656 & 0.0751 & 0.000363 & 0.7766 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Experiment records}
+\label{app:records}
+Main sweep and allocation gap: \texttt{results/mixed/lora32\_report.md} (raw: \texttt{sweep.json}, \texttt{gap.json},
+\texttt{efficiency.json}). Pre-registration with outcomes and deviations: \texttt{results/mixed/preregistration\_followup.md}.
+Follow-up A: \texttt{aggr\_decision.md}, \texttt{aggr\_report.md}. Follow-up B: \texttt{followup\_B\_report.md}. The first B run
+ran out of GPU memory before reaching its gate and was re-run unchanged; the pre-registration file records this deviation.
+Stage~0: \texttt{stage0\_headroom.md}. Development history: \texttt{EXPERIMENTS.md} and \texttt{results/}. DiT-XL pilot:
+\texttt{results/adaptive\_512\_patch\_sizes\_report.md} (branch \texttt{emily}).
+
+\end{document}
